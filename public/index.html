@@ -105,6 +105,7 @@ h1{font-size:21px}h2{font-size:16px}
 @keyframes pl{50%{transform:scale(1.08);box-shadow:0 0 0 12px rgba(29,78,216,.12)}}
 </style>
 <div class="app" id="app"></div>
+<script src="i18n.js"></script>
 
 <script>
 {
@@ -113,8 +114,51 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const rs = n => '₹' + Math.round(Number(n)).toLocaleString('en-IN');
 const lakh = n => n >= 1e7 ? '₹' + (n / 1e7).toFixed(2) + ' Cr' : '₹' + (n / 1e5).toFixed(2) + ' L';
 const dObj = d => { const x = new Date(); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() + d); return x; };
-const dt = d => dObj(d).toLocaleDateString('en-IN', {day:'2-digit', month:'short'});
-const dtl = d => dObj(d).toLocaleDateString('en-IN', {weekday:'short', day:'2-digit', month:'short'});
+const LOC = () => LANG === 'hi' ? 'hi-IN' : 'en-IN';
+const dt = d => dObj(d).toLocaleDateString(LOC(), {day:'2-digit', month:'short'});
+const dtl = d => dObj(d).toLocaleDateString(LOC(), {weekday:'short', day:'2-digit', month:'short'});
+// ---- Bhasha (English / हिंदी) ----
+let LANG = null;
+try { LANG = localStorage.getItem('tc_lang'); } catch (e) {}
+if (!['en', 'hi'].includes(LANG)) LANG = null;
+const L3 = (hl, en, hi) => LANG === 'hi' ? hi : LANG === 'en' ? en : hl;
+const NUMRE = /₹\s?[\d,]+(?:\.\d+)?(?:\s?(?:L|Cr))?|\d+(?:[.,]\d+)*/g;
+const I18 = (() => {
+  const exact = new Map(), wild = [];
+  const rx = s => s.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
+  for (const [k, en, hi] of (window.TC_I18N || [])) {
+    if (k.includes('{s}')) wild.push({ re: new RegExp('^' + rx(k).replace(/\\\{\\\}|\{\}/g, '(' + NUMRE.source + ')').replace(/\{s\}/g, '(.+?)') + '$'), en, hi });
+    else exact.set(k, { en, hi });
+  }
+  return { exact, wild };
+})();
+function fillT(v, vals) {
+  if (/\{\d\}/.test(v)) return v.replace(/\{(\d)\}/g, (m, i) => vals[+i] ?? '');
+  let i = 0; return v.replace(/\{s\}|\{\}/g, () => vals[i++] ?? '');
+}
+function tr(text) {
+  if (!LANG || text == null) return text;
+  const raw = String(text), norm = raw.replace(/\s+/g, ' ').trim();
+  if (!norm || !/[A-Za-z]/.test(norm)) return raw;
+  const pick = e => e[LANG];
+  let e = I18.exact.get(norm);
+  if (e) return raw.includes(norm) ? raw.replace(norm, pick(e)) : pick(e);
+  const nums = []; const key = norm.replace(NUMRE, m => (nums.push(m), '{}'));
+  e = I18.exact.get(key);
+  if (e) return fillT(pick(e), nums);
+  for (const w of I18.wild) { const m = norm.match(w.re); if (m) return fillT(w[LANG], m.slice(1).map(x => x.length < norm.length ? tr(x) : x)); }
+  return raw;
+}
+function trDOM(root) {
+  if (!LANG || !root) return;
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const nodes = []; let n;
+  while ((n = tw.nextNode())) nodes.push(n);
+  for (const t of nodes) { const p = t.parentElement; if (!p || p.closest('script,style,[data-notr]')) continue; if (p.closest('.msg') && !p.closest('.who, button')) continue; const v = tr(t.nodeValue); if (v !== t.nodeValue) t.nodeValue = v; }
+  const els = root.querySelectorAll ? root.querySelectorAll('[placeholder],[aria-label],[title]') : [];
+  for (const el of els) for (const a of ['placeholder', 'aria-label', 'title']) { const v = el.getAttribute(a); if (v) { const t = tr(v); if (t !== v) el.setAttribute(a, t); } }
+}
+function setLang(l) { LANG = l; try { localStorage.setItem('tc_lang', l); } catch (e) {} document.documentElement.lang = l === 'hi' ? 'hi' : 'en'; }
+
 const daysTo = iso => { if (!iso) return null; const [y, m, d] = iso.split('-').map(Number); return Math.round((new Date(y, m - 1, d) - dObj(0)) / 864e5); };
 const isoIn = d => { const x = dObj(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
 const hr = (id, n) => ((id * 9301 + n * 49297 + 233) % 233280) / 233280;
@@ -291,7 +335,7 @@ const notifs = () => {
 
 function go(s, id) { hist.push(R); R = { s, id: id ?? null }; sheet = null; render(); const sc = $('.scr'); if (sc) sc.scrollTop = 0; }
 function back() { R = hist.pop() || { s: 'home' }; sheet = null; render(); }
-function toast(m) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = m; $('#app').appendChild(d); setTimeout(() => d.remove(), 2400); }
+function toast(m) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = tr(m); $('#app').appendChild(d); setTimeout(() => d.remove(), 2400); }
 const hdr = (title, sub, extra = '') => `<div class="hd"><div class="row"><button class="ib" aria-label="Back" data-a="back">${I('back')}</button><div style="flex:1"><h1>${title}</h1>${sub ? `<div style="font-size:12px;color:#C7D2FE">${sub}</div>` : ''}</div>${extra}</div></div>`;
 const proLock = (txt) => `<button class="card" data-a="plan" style="background:#F8FAFC"><div class="row">${I('lock', 18)}<b>${txt}</b></div><div class="sub">₹199/month plan me unlock karein</div></button>`;
 
@@ -320,6 +364,14 @@ function strip() {
 const waText = t => encodeURIComponent(`*${t.title}*\n${t.dept}, ${t.dist}\nValue: ${rs(t.val)} | EMD: ${rs(t.emd)}\nLast date: ${dt(t.days)}\nTender ID: ${t.tid}\n\nTender-Connect app par dekha`);
 
 const V = {
+lang() {
+  return `<div class="hd" style="padding:44px 20px 30px"><div class="row"><div class="logo">TC</div><div class="brand">Tender-Connect</div></div>
+   <h1 style="font-size:24px">Choose your language<br>अपनी भाषा चुनें</h1></div>
+  <div class="scr" style="gap:14px;padding-top:24px">
+   <button class="card" data-a="lang" data-k="hi" style="padding:20px"><div style="font:700 22px 'Space Grotesk',sans-serif">हिंदी</div><div class="sub">पूरा ऐप हिंदी में</div></button>
+   <button class="card" data-a="lang" data-k="en" style="padding:20px"><div style="font:700 22px 'Space Grotesk',sans-serif">English</div><div class="sub">The whole app in English</div></button>
+   <div class="note">Profile me kabhi bhi badal sakte hain · You can change this anytime in Profile · इसे प्रोफ़ाइल में कभी भी बदल सकते हैं</div></div>`;
+},
 login() {
   return `<div class="hd" style="padding:40px 20px 30px"><div class="row"><div class="logo">TC</div><div class="brand">Tender-Connect</div></div>
   <h1 style="font-size:26px">Central, State aur Local ke saare sarkari tender, ek app me</h1><div style="color:#C7D2FE;font-size:14px">7 din free. Uske baad sirf ₹${S.settings.price || 199}/month.</div></div>
@@ -362,11 +414,11 @@ detail() {
    <div class="row" style="gap:6px"><span class="bdg b-${t.level}">${t.level.toUpperCase()} · ${esc(t.state)}</span><span class="bdg" style="background:#FED7AA;color:#13235B">${t.cat.toUpperCase()}</span></div>
    <h1>${esc(t.title)}</h1><div style="font-size:13px;color:#C7D2FE">${esc(t.dept)} · Tender ID ${t.tid}</div></div>
   <div class="scr">
-   ${t.corr ? `<div class="card" style="background:#FEF9C3;border:1px solid #FDE047"><div style="font-weight:700;color:#854D0E;font-size:13px">Corrigendum aaya hai</div><div style="font-size:13px;color:#713F12;margin-top:3px">${esc(t.corr[1])} Purani date ${dt(t.days - t.corr[0])}, nayi date ${dt(t.days)}.</div></div>` : ''}
+   ${t.corr ? `<div class="card" style="background:#FEF9C3;border:1px solid #FDE047"><div style="font-weight:700;color:#854D0E;font-size:13px">Corrigendum aaya hai</div><div style="font-size:13px;color:#713F12;margin-top:3px">${esc(t.corr[1])} <span>Purani date ${dt(t.days - t.corr[0])}, nayi date ${dt(t.days)}.</span></div></div>` : ''}
    <div class="card" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px">
     ${[['Value', rs(t.val)], ['EMD', rs(t.emd)], ['Last date', dt(t.days)], ['Location', t.dist], ['Tender fee', rs(t.fee)], ['Baaki din', t.days + ' din']].map(([k, v]) => `<div><div class="k">${k}</div><div class="v" style="${k === 'Last date' && t.days <= 3 ? 'color:#B91C1C' : ''}">${esc(v)}</div></div>`).join('')}</div>
    <div class="card" style="background:#EEF2FF"><div style="font-size:13px;font-weight:700;color:#3730A3;margin-bottom:5px">AI Summary</div>
-    <div style="font-size:14px">${full ? esc(t.sum) + ` Class-${ROM[t.maxCls]} ya upar ka registration aur min ${rs(t.minTO)} turnover chahiye.` : esc(t.sum.split('.')[0]) + '… <b>subscribe karke poora padhein</b>'}</div></div>
+    <div style="font-size:14px">${full ? esc(t.sum) + ` <span>Class-${ROM[t.maxCls]} ya upar ka registration aur min ${rs(t.minTO)} turnover chahiye.</span>` : esc(t.sum.split('.')[0]) + '… <b>subscribe karke poora padhein</b>'}</div></div>
    ${full ? (e.length ? `<div class="card" style="background:#FEF2F2;border:1px solid #FECACA"><div class="row" style="color:#991B1B">${I('no', 22)}<b>Aap abhi eligible nahi ho</b></div><div style="font-size:13px;color:#991B1B;margin-top:6px">${e.map(esc).join('<br>')}</div><button class="btn sm ghost" style="margin-top:10px" data-a="post" data-id="${t.id}">JV partner dhundhein</button></div>`
       : `<div class="card" style="background:#ECFDF5;border:1px solid #A7F3D0"><div class="row" style="color:#065F46">${I('ok', 22)}<div><b>Aap eligible ho</b><div style="font-size:12px">Aapke profile ke class aur turnover se match</div></div></div></div>`) : proLock('Eligibility, L1 analysis, NIT reader aur BOQ calculator locked')}
    ${full ? `
@@ -407,7 +459,7 @@ boq() {
 track() {
   const t = T[R.id - 1], tr = trk(t.id), done = tr.filter(Boolean).length;
   return `${hdr('Bid tracker', esc(t.title))}
-  <div class="scr"><div class="card"><div class="row sp"><b>${done} / ${STEPS.length} steps poore</b><span class="bdg ${t.days <= 3 ? 'b-hot' : 'b-days'}">Last date ${dt(t.days)}</span></div><div class="bar" style="margin-top:10px"><i style="width:${done / STEPS.length * 100}%"></i></div></div>
+  <div class="scr"><div class="card"><div class="row sp"><b>${done} / ${STEPS.length} steps poore</b><span class="bdg ${t.days <= 3 ? 'b-hot' : 'b-days'}"><span>Last date</span> ${dt(t.days)}</span></div><div class="bar" style="margin-top:10px"><i style="width:${done / STEPS.length * 100}%"></i></div></div>
    <div class="card" style="padding:4px 14px">${STEPS.map((s, i) => `<div class="li"><div><div style="font-weight:600;font-size:14px;${tr[i] ? 'text-decoration:line-through;color:#64748B' : ''}">${i + 1}. ${s}</div>${i === 2 ? `<div class="k">EMD ${rs(t.emd)}</div>` : i === 1 ? `<div class="k">Fee ${rs(t.fee)}</div>` : ''}</div><button class="tog ${tr[i] ? 'on' : ''}" aria-label="${s} ${tr[i] ? 'done' : 'pending'}" data-a="step" data-id="${t.id}" data-k="${i}"><span></span></button></div>`).join('')}</div>
    ${done === STEPS.length ? `<div class="sys" style="align-self:stretch">Bid submit ho gayi! Opening date ${dt(t.days + 2)} ka reminder aapko milega.</div>` : `<button class="btn o" data-a="apply" data-id="${t.id}">Apply tender: team se bharwayein</button>`}</div>`;
 },
@@ -524,6 +576,7 @@ profile() {
     <label class="fld">Saalana turnover (₹)<input id="pt" inputmode="numeric" value="${u.turnover}"></label></div>
    <h2>Alerts</h2><div class="card" style="padding:4px 14px">
     ${[['push', 'App notification', 'Naya tender, corrigendum, last date'], ['wa', 'WhatsApp alerts', 'Aapke area ke naye tender'], ['digest', 'Subah ka digest', 'Roz 8 baje "Aaj ke top 5 tender"']].map(([k, l, s]) => `<div class="li"><div><div style="font-weight:600;font-size:14px">${l}</div><div class="k">${s}</div></div><button class="tog ${S.alerts[k] ? 'on' : ''}" aria-label="${l}" data-a="alert" data-k="${k}"><span></span></button></div>`).join('')}</div>
+   <h2>Bhasha / Language</h2><div class="card row" style="gap:10px"><button class="chip ${LANG === 'hi' ? 'on' : ''}" data-a="lang" data-k="hi" data-notr>हिंदी</button><button class="chip ${LANG === 'en' ? 'on' : ''}" data-a="lang" data-k="en" data-notr>English</button></div>
    <button class="btn ghost" data-a="go" data-s="teamacc">Team account manage karein</button><button class="btn ghost" style="color:#64748B;border-color:#CBD5E1" data-a="logout">Logout</button></div>${navBar('profile')}`;
 },
 plan() {
@@ -543,7 +596,7 @@ notifs() {
 },
 myapps() {
   return `${hdr('Meri applications', 'Jo tender aapne hamari team se bharwaye')}
-  <div class="scr">${S.apps.length ? S.apps.slice().reverse().map(a => { const t = T[a.t - 1]; return `<button class="card" data-a="go" data-s="myapp" data-id="${a.no}"><div class="row sp"><b>APP-${a.no}</b><span class="bdg ${a.st >= 4 ? 'b-Central' : a.st ? 'b-State' : 'b-days'}">${APPST[a.st]}</span></div><div class="tt">${esc(t.title)}</div><div class="sub">Last date ${dt(t.days)} · apply ${ago(a.at)}</div><div class="bar" style="margin-top:10px"><i style="width:${(a.st + 1) / APPST.length * 100}%"></i></div></button>`; }).join('') : '<div class="empty">Abhi koi application nahi.<br>Koi tender kholke "Apply tender" dabayein.</div>'}</div>`;
+  <div class="scr">${S.apps.length ? S.apps.slice().reverse().map(a => { const t = T[a.t - 1]; return `<button class="card" data-a="go" data-s="myapp" data-id="${a.no}"><div class="row sp"><b>APP-${a.no}</b><span class="bdg ${a.st >= 4 ? 'b-Central' : a.st ? 'b-State' : 'b-days'}">${APPST[a.st]}</span></div><div class="tt">${esc(t.title)}</div><div class="sub"><span>Last date</span> ${dt(t.days)} · <span>apply ${ago(a.at)}</span></div><div class="bar" style="margin-top:10px"><i style="width:${(a.st + 1) / APPST.length * 100}%"></i></div></button>`; }).join('') : '<div class="empty">Abhi koi application nahi.<br>Koi tender kholke "Apply tender" dabayein.</div>'}</div>`;
 },
 myapp() {
   const a = S.apps.find(x => x.no === R.id), t = T[a.t - 1];
@@ -573,11 +626,11 @@ function sheetHTML() {
   if (sheet === 'apply') { const t = T[sArg - 1], miss = missDocs(t);
     return wrap(`<h2>Tender apply karein</h2><div class="sub" style="margin-top:-6px">${esc(t.title)}</div>
      <div class="card" style="background:#F8FAFC"><div class="row sp"><span>Hamari filing fee</span><b>${rs(ffee(t))}</b></div><div class="k" style="margin-top:4px">DSC se bid upload, documents check, EMD guidance aur result tracking. EMD ${rs(t.emd)} aur tender fee ${rs(t.fee)} department ko alag se.</div></div>
-     <div class="card" style="background:${miss.length ? '#FFF7ED' : '#ECFDF5'};font-size:13px">${miss.length ? `<b>${miss.length} document missing/expired:</b> ${miss.map(esc).join(', ')}. Team inme madad karegi.` : '<b>Vault me saare documents ready hain.</b>'}</div>
+     <div class="card" style="background:${miss.length ? '#FFF7ED' : '#ECFDF5'};font-size:13px">${miss.length ? `<b>${miss.length} document missing/expired:</b> ${miss.map(m => esc(tr(m))).join(', ')}<span>. Team inme madad karegi.</span>` : '<b>Vault me saare documents ready hain.</b>'}</div>
      <form id="af" style="display:flex;flex-direction:column;gap:10px">
       <label class="fld">Contact person<input id="an" required value="${esc(S.user.name)}"></label>
       <label class="fld">Mobile<input id="am" required inputmode="numeric" maxlength="10" value="${esc(S.user.mobile)}"></label>
-      <label class="fld">Call kab karein?<select id="aw"><option>Abhi turant</option><option>Aaj shaam 5-7 baje</option><option>Kal subah 10-12 baje</option></select></label>
+      <label class="fld">Call kab karein?<select id="aw"><option value="Abhi turant">Abhi turant</option><option value="Aaj shaam 5-7 baje">Aaj shaam 5-7 baje</option><option value="Kal subah 10-12 baje">Kal subah 10-12 baje</option></select></label>
       <label class="fld">Kuch aur batana ho (optional)<textarea id="ax" placeholder="Jaise: JV partner ke saath bharna hai…"></textarea></label>
       <button class="btn o" type="submit">Apply request bhejein</button></form>
      <div class="note">Request bhejte hi team ko email aur admin app me notification jayega.</div>`); }
@@ -603,15 +656,17 @@ function sheetHTML() {
      <button class="btn o" type="submit">Request bhejein</button></form><div class="note">Team aapko call/chat karegi. Request Team Panel me dikhegi.</div>`); }
   if (sheet === 'post') { const t = sArg ? T[sArg - 1] : null;
     return wrap(`<h2>Nayi post</h2><form id="pf" style="display:flex;flex-direction:column;gap:10px">
-     <label class="fld">Aapko kya chahiye<select id="pty"><option>JV partner chahiye</option><option>Subcontract dena hai</option><option>Subcontract kaam chahiye</option></select></label>
+     <label class="fld">Aapko kya chahiye<select id="pty"><option value="JV partner chahiye">JV partner chahiye</option><option value="Subcontract dena hai">Subcontract dena hai</option><option value="Subcontract kaam chahiye">Subcontract kaam chahiye</option></select></label>
      <label class="fld">Detail<textarea id="ptx" required placeholder="Jaise: Class-II partner chahiye, hamare paas machinery hai…">${t ? esc(`${t.title} (${t.dist}) ke liye Class-${ROM[t.maxCls]} partner chahiye. `) : ''}</textarea></label>
      <button class="btn o" type="submit">Post karein</button></form>`); }
   return '';
 }
 
 function render() {
+  if (!LANG) { $('#app').innerHTML = V.lang(); return; }
   if (!S.user && !['login', 'loading'].includes(R.s)) R = { s: 'login' };
   $('#app').innerHTML = V[R.s]() + sheetHTML();
+  trDOM($('#app'));
   const cs = $('#cs'); if (cs) cs.scrollTop = cs.scrollHeight;
 }
 function boqUpdate() {
@@ -623,29 +678,53 @@ function boqUpdate() {
 }
 
 const KW = [
-  [/\bjv\b|joint|partner/i, () => 'Joint venture (JV) allowed hai ya nahi, ye is tender ke NIT me saaf nahi likha hai. Hamari team department se confirm karke bata degi, ye free hai. Tab tak Tools > JV / Subcontract me partner dhundh sakte hain.', 1],
-  [/eligib|class|bhar sak|qualif/i, t => { const e = elig(t); return e.length ? `Nahi, abhi aap is tender ke liye eligible nahi ho:\n• ${e.join('\n• ')}\nJV partner ke saath bhar sakte hain, ya aapke profile ke hisaab se ${T.filter(x => isOn(x) && !elig(x).length).length} aur tender khule hain jinme aap eligible ho.` : `Haan, aap eligible ho. Tender me Class-${ROM[t.maxCls]} ya upar aur min ${rs(t.minTO)} turnover chahiye. Aapka Class-${ROM[S.user.cls]} aur ${rs(S.user.turnover)} turnover hai.`; }],
-  [/quote|kitna bhar|rate|l1|percent|%/i, t => pro() ? `Pichhle similar tenders me L1 estimate se average ${t.l1}% neeche gaya, aur ${t.bids} bidders aaye. ${(t.l1 - 1.5).toFixed(1)}% se ${(t.l1 + 1).toFixed(1)}% neeche ka quote competitive rahega. Apni lagat BOQ calculator me daal ke profit check kar lein.` : 'L1 analysis Pro feature hai. ₹199 ke plan me pichhle tenders ka L1 % aur competitors dikhenge.'],
-  [/risk|clause|penalty|payment|nit/i, t => pro() ? `NIT ke main points:\n• ${t.nit.map(n => n[0] + ': ' + n[1]).join('\n• ')}\n${t.nit.filter(n => n[2] === 'r').length ? 'Laal wale points pe khaas dhyan dein.' : 'Koi bada laal flag nahi hai.'}` : 'NIT risk reader Pro feature hai. Plan lekar penalty, payment aur defect liability ke risk dekhein.'],
-  [/emd|earnest|security|bg|guarantee/i, t => `Is tender ka EMD ${rs(t.emd)} hai (value ka lagbhag 2%) aur tender fee ${rs(t.fee)}. EMD kis mode me jama hoga (online, BG ya FDR), wo NIT me likha hota hai. BG chahiye to Tools > Services se request karein.`],
-  [/doc|kagaz|paper|certificate/i, t => `Is tender ke liye ye documents chahiye:\n• ${t.docs.map(d => d[0]).join('\n• ')}\nDetail page pe "Vault se bid pack banayein" dabake dekhein kaun sa missing hai.`],
-  [/date|kab|last|deadline|closing/i, t => `Bid ki last date ${dt(t.days)} hai, yaani ${t.days} din baaki.${t.corr ? ' (Corrigendum ke baad date badhi hai.)' : ''} Documents ${Math.max(1, t.days - 2)} din ke andar ready kar lein, taaki aakhri din portal slow hone ka risk na rahe.`],
-  [/value|kitna|amount|cost/i, t => `Tender ki estimated value ${rs(t.val)} hai. EMD ${rs(t.emd)} aur tender fee ${rs(t.fee)}.`],
-  [/kahan|location|site|jagah|where/i, t => `Ye kaam ${t.dist}, ${t.state} me hai. Department: ${t.dept}.`],
-  [/dsc|digital sign/i, () => `Online tender bharne ke liye Class-3 DSC chahiye. Hamari team 1-2 din me bana deti hai (Tools > Services). Team se baat karne ke liye neeche button dabayein.`, 1]
+  [/\bjv\b|joint|partner|जेवी|साझेदार/i, () => L3('Joint venture (JV) allowed hai ya nahi, ye is tender ke NIT me saaf nahi likha hai. Hamari team department se confirm karke bata degi, ye free hai. Tab tak Tools > JV / Subcontract me partner dhundh sakte hain.',
+    'The NIT for this tender does not clearly say whether a joint venture (JV) is allowed. Our team will confirm with the department for free. Meanwhile you can look for a partner in Tools > JV / Subcontract.',
+    'इस टेंडर के NIT में साफ़ नहीं लिखा है कि जॉइंट वेंचर (JV) मान्य है या नहीं। हमारी टीम विभाग से पुष्टि करके मुफ़्त में बताएगी। तब तक टूल्स > JV / सबकॉन्ट्रैक्ट में पार्टनर खोज सकते हैं।'), 1],
+  [/eligib|class|bhar sak|qualif|पात्र/i, t => { const e = elig(t), n = T.filter(x => isOn(x) && !elig(x).length).length, ec = e.map(tr);
+    return e.length ? L3(`Nahi, abhi aap is tender ke liye eligible nahi ho:\n• ${e.join('\n• ')}\nJV partner ke saath bhar sakte hain, ya aapke profile ke hisaab se ${n} aur tender khule hain jinme aap eligible ho.`,
+        `No, you are not eligible for this tender yet:\n• ${ec.join('\n• ')}\nYou can bid with a JV partner, or look at ${n} other open tenders that match your profile.`,
+        `नहीं, अभी आप इस टेंडर के लिए पात्र नहीं हैं:\n• ${ec.join('\n• ')}\nआप JV पार्टनर के साथ भर सकते हैं, या आपकी प्रोफ़ाइल के हिसाब से ${n} और खुले टेंडर हैं जिनमें आप पात्र हैं।`)
+      : L3(`Haan, aap eligible ho. Tender me Class-${ROM[t.maxCls]} ya upar aur min ${rs(t.minTO)} turnover chahiye. Aapka Class-${ROM[S.user.cls]} aur ${rs(S.user.turnover)} turnover hai.`,
+        `Yes, you are eligible. The tender needs Class-${ROM[t.maxCls]} or higher and a minimum turnover of ${rs(t.minTO)}. You are Class-${ROM[S.user.cls]} with a turnover of ${rs(S.user.turnover)}.`,
+        `हाँ, आप पात्र हैं। टेंडर में क्लास-${ROM[t.maxCls]} या ऊपर और न्यूनतम ${rs(t.minTO)} टर्नओवर चाहिए। आपकी क्लास-${ROM[S.user.cls]} और टर्नओवर ${rs(S.user.turnover)} है।`); }],
+  [/quote|kitna bhar|rate|l1|percent|%|बोली/i, t => { const lo = (t.l1 - 1.5).toFixed(1), hi = (t.l1 + 1).toFixed(1);
+    return pro() ? L3(`Pichhle similar tenders me L1 estimate se average ${t.l1}% neeche gaya, aur ${t.bids} bidders aaye. ${lo}% se ${hi}% neeche ka quote competitive rahega. Apni lagat BOQ calculator me daal ke profit check kar lein.`,
+        `In similar past tenders, L1 came in on average ${t.l1}% below the estimate, with ${t.bids} bidders. A quote ${lo}% to ${hi}% below will be competitive. Enter your costs in the BOQ calculator to check your profit.`,
+        `पिछले समान टेंडरों में L1 अनुमान से औसतन ${t.l1}% नीचे गया, और ${t.bids} बोलीदाता आए। ${lo}% से ${hi}% नीचे की बोली प्रतिस्पर्धी रहेगी। अपनी लागत BOQ कैलकुलेटर में डालकर मुनाफ़ा जाँच लें।`)
+      : L3('L1 analysis Pro feature hai. ₹199 ke plan me pichhle tenders ka L1 % aur competitors dikhenge.', 'L1 analysis is a Pro feature. The ₹199 plan shows past L1 % and competitors.', 'L1 विश्लेषण प्रो फ़ीचर है। ₹199 के प्लान में पिछले टेंडरों का L1 % और प्रतिस्पर्धी दिखेंगे।'); }],
+  [/risk|clause|penalty|payment|nit|जोखिम|शर्त/i, t => { const pts = t.nit.map(n => tr(n[0] + ':') + ' ' + tr(n[1])), red = t.nit.filter(n => n[2] === 'r').length;
+    return pro() ? L3(`NIT ke main points:\n• ${pts.join('\n• ')}\n${red ? 'Laal wale points pe khaas dhyan dein.' : 'Koi bada laal flag nahi hai.'}`,
+        `Key points from the NIT:\n• ${pts.join('\n• ')}\n${red ? 'Pay special attention to the red points.' : 'There are no major red flags.'}`,
+        `NIT के मुख्य बिंदु:\n• ${pts.join('\n• ')}\n${red ? 'लाल वाले बिंदुओं पर खास ध्यान दें।' : 'कोई बड़ा लाल संकेत नहीं है।'}`)
+      : L3('NIT risk reader Pro feature hai. Plan lekar penalty, payment aur defect liability ke risk dekhein.', 'The NIT risk reader is a Pro feature. Get a plan to see penalty, payment and defect liability risks.', 'NIT जोखिम रीडर प्रो फ़ीचर है। प्लान लेकर जुर्माना, भुगतान और दोष दायित्व के जोखिम देखें।'); }],
+  [/emd|earnest|security|bg|guarantee|गारंटी/i, t => L3(`Is tender ka EMD ${rs(t.emd)} hai (value ka lagbhag 2%) aur tender fee ${rs(t.fee)}. EMD kis mode me jama hoga (online, BG ya FDR), wo NIT me likha hota hai. BG chahiye to Tools > Services se request karein.`,
+    `The EMD for this tender is ${rs(t.emd)} (about 2% of the value) and the tender fee is ${rs(t.fee)}. The NIT states how the EMD is to be paid (online, BG or FDR). Need a BG? Request it from Tools > Services.`,
+    `इस टेंडर का EMD ${rs(t.emd)} है (मूल्य का लगभग 2%) और टेंडर फ़ीस ${rs(t.fee)}। EMD किस तरीके से जमा होगा (ऑनलाइन, BG या FDR), यह NIT में लिखा होता है। BG चाहिए तो टूल्स > सेवाएँ से अनुरोध करें।`)],
+  [/doc|kagaz|paper|certificate|दस्तावेज़|कागज/i, t => { const d = t.docs.map(x => tr(x[0]));
+    return L3(`Is tender ke liye ye documents chahiye:\n• ${d.join('\n• ')}\nDetail page pe "Vault se bid pack banayein" dabake dekhein kaun sa missing hai.`,
+      `This tender needs these documents:\n• ${d.join('\n• ')}\nTap "Build a bid pack from the vault" on the details page to see what is missing.`,
+      `इस टेंडर के लिए ये दस्तावेज़ चाहिए:\n• ${d.join('\n• ')}\nविवरण पेज पर "वॉल्ट से बिड पैक बनाएँ" दबाकर देखें कि क्या कम है।`); }],
+  [/date|kab|last|deadline|closing|तारीख|कब/i, t => { const g = Math.max(1, t.days - 2);
+    return L3(`Bid ki last date ${dt(t.days)} hai, yaani ${t.days} din baaki.${t.corr ? ' (Corrigendum ke baad date badhi hai.)' : ''} Documents ${g} din ke andar ready kar lein, taaki aakhri din portal slow hone ka risk na rahe.`,
+      `The last date to bid is ${dt(t.days)}, ${t.days} days from now.${t.corr ? ' (The date was extended by a corrigendum.)' : ''} Get your documents ready within ${g} days so a slow portal on the last day is not a risk.`,
+      `बोली की अंतिम तारीख ${dt(t.days)} है, यानी ${t.days} दिन बाकी।${t.corr ? ' (शुद्धिपत्र के बाद तारीख बढ़ी है।)' : ''} दस्तावेज़ ${g} दिन के अंदर तैयार कर लें, ताकि आखिरी दिन पोर्टल धीमा होने का जोखिम न रहे।`); }],
+  [/value|kitna|amount|cost|मूल्य|कीमत|कितना/i, t => L3(`Tender ki estimated value ${rs(t.val)} hai. EMD ${rs(t.emd)} aur tender fee ${rs(t.fee)}.`, `The estimated tender value is ${rs(t.val)}. EMD ${rs(t.emd)} and tender fee ${rs(t.fee)}.`, `टेंडर का अनुमानित मूल्य ${rs(t.val)} है। EMD ${rs(t.emd)} और टेंडर फ़ीस ${rs(t.fee)}।`)],
+  [/kahan|location|site|jagah|where|कहाँ|जगह/i, t => L3(`Ye kaam ${t.dist}, ${t.state} me hai. Department: ${t.dept}.`, `This work is in ${t.dist}, ${t.state}. Department: ${t.dept}.`, `यह काम ${tr(t.dist)}, ${tr(t.state)} में है। विभाग: ${t.dept}।`)],
+  [/dsc|digital sign|डिजिटल/i, () => L3('Online tender bharne ke liye Class-3 DSC chahiye. Hamari team 1-2 din me bana deti hai (Tools > Services). Team se baat karne ke liye neeche button dabayein.', 'You need a Class-3 DSC to bid online. Our team can get one made in 1–2 days (Tools > Services). Tap the button below to talk to the team.', 'ऑनलाइन टेंडर भरने के लिए क्लास-3 DSC चाहिए। हमारी टीम 1-2 दिन में बनवा देती है (टूल्स > सेवाएँ)। टीम से बात करने के लिए नीचे बटन दबाएँ।'), 1]
 ];
 function aiReply(text) {
   const t = ctx ? T[ctx - 1] : null;
   for (const [re, fn, e] of KW) if (re.test(text)) {
-    if (!t && !e) return { x: 'Kaunse tender ke baare me pooch rahe hain? Koi tender kholke "Ask about tender" dabayein, phir main us tender ki poori detail se jawab dunga.' };
+    if (!t && !e) return { x: L3('Kaunse tender ke baare me pooch rahe hain? Koi tender kholke "Ask about tender" dabayein, phir main us tender ki poori detail se jawab dunga.', 'Which tender are you asking about? Open a tender and tap "Ask about this tender", and I will answer with its full details.', 'आप किस टेंडर के बारे में पूछ रहे हैं? कोई टेंडर खोलकर "टेंडर के बारे में पूछें" दबाएँ, फिर मैं उसकी पूरी जानकारी से जवाब दूँगा।') };
     return { x: fn(t), esc: !!e };
   }
-  return { x: 'Is sawaal ka pakka jawab tender document (NIT) me saaf nahi likha hai. Hamari team department se confirm karke bata degi, ye bilkul free hai.', esc: true };
+  return { x: L3('Is sawaal ka pakka jawab tender document (NIT) me saaf nahi likha hai. Hamari team department se confirm karke bata degi, ye bilkul free hai.', 'The tender document (NIT) does not clearly answer this. Our team will confirm with the department, completely free.', 'इस सवाल का पक्का जवाब टेंडर दस्तावेज़ (NIT) में साफ़ नहीं लिखा है। हमारी टीम विभाग से पुष्टि करके बताएगी, यह बिल्कुल मुफ़्त है।'), esc: true };
 }
 function send(text) {
   text = text.trim(); if (!text) return;
   const me = { f: 'me', x: text }; S.chat.push(me); render();
-  const cs = $('#cs'); if (cs) { cs.insertAdjacentHTML('beforeend', '<div class="msg ai typing">AI likh raha hai…</div>'); cs.scrollTop = cs.scrollHeight; }
+  const cs = $('#cs'); if (cs) { cs.insertAdjacentHTML('beforeend', `<div class="msg ai typing">${esc(tr('AI likh raha hai…'))}</div>`); cs.scrollTop = cs.scrollHeight; }
   setTimeout(() => { const ai = Object.assign({ f: 'ai' }, aiReply(text)); S.chat.push(ai); if (R.s === 'ask') render(); api('chat', { msgs: [me, ai] }).catch(() => {}); }, 700);
 }
 function ticket(qtext, kind = 'q', tid = ctx, toChat = true) {
@@ -690,6 +769,7 @@ document.addEventListener('click', ev => {
   else if (a === 'apply') { sheet = 'apply'; sArg = id; render(); }
   else if (a === 'otpback') { otpSent = false; render(); }
   else if (a === 'resend') { busy = true; render(); http('/api/auth/send-otp', { phone: otpPhone }).then(r => toast(r.test ? 'Test mode: OTP 123456 daalein' : 'OTP dobara bheja gaya'), e => toast(e.message)).finally(() => { busy = false; render(); }); }
+  else if (a === 'lang') { setLang(k); render(); if (!S.user && R.s === 'loading') load(); }
   else if (a === 'logout') { http('/api/auth/logout', {}).catch(() => {}).finally(() => { S = fresh(); otpSent = false; hist = []; R = { s: 'login' }; render(); }); }
 });
 document.addEventListener('submit', ev => {
@@ -725,7 +805,7 @@ document.addEventListener('submit', ev => {
 });
 document.addEventListener('input', ev => {
   const el = ev.target;
-  if (el.id === 'q') { q = el.value; $('#list').innerHTML = listHTML(); }
+  if (el.id === 'q') { q = el.value; $('#list').innerHTML = listHTML(); trDOM($('#list')); }
   if (el.id === 'bpct') { S.boq[R.id].pct = parseFloat(el.value) || 0; boqUpdate(); }
   if (el.dataset.boq !== undefined) { S.boq[R.id].cost[+el.dataset.boq] = parseFloat(el.value) || 0; boqUpdate(); }
 });
@@ -741,7 +821,8 @@ document.addEventListener('change', ev => {
   if (el.dataset.up !== undefined && el.files.length) { const ap = S.apps.find(x => x.no === R.id), r = ap.req[+el.dataset.up]; upload({ k: 'oth', n: r.n, req: r.id }, el.files[0]); }
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.user && !sheet) load(); });
-render(); load();
+if (LANG) setLang(LANG);
+render(); if (LANG) load(); else R = { s: 'loading' };
 }
 </script>
 <script>
