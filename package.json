@@ -1,18 +1,28 @@
 {
   "name": "tenderconnect",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Tender-Connect: contractor app (web + Android) aur admin site",
+  "description": "Tender-Connect: contractor app (web + Android) aur admin site, Next.js API + Neon",
   "scripts": {
-    "build": "rm -rf dist && mkdir -p dist/admin && cp -r web/. dist/ && cp admin/index.html dist/admin/index.html",
+    "dev": "next dev",
+    "build": "node scripts/migrate.mjs && next build",
+    "start": "next start",
+    "migrate": "node scripts/migrate.mjs",
     "android:sync": "npx cap sync android",
     "android:open": "npx cap open android"
   },
   "dependencies": {
-    "@capacitor/android": "^7.0.0",
-    "@capacitor/core": "^7.0.0"
+    "@neondatabase/serverless": "^0.10.4",
+    "jsonwebtoken": "^9.0.2",
+    "next": "15.5.7",
+    "pg": "^8.13.1",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "^7.0.0"
-  }
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "engines": { "node": ">=20" }
 }

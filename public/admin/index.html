@@ -86,47 +86,44 @@ const MIN = 60000, DAY = 864e5;
 const APPST = ['Request aayi', 'Team ne contact kiya', 'Documents mil gaye', 'Filing fee paid', 'Bid submit ho gayi', 'Result aaya'];
 const ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
 
-function seed() {
-  const now = Date.now();
-  const C = [['Rakesh Construction', 'Rakesh Kumar', '9876543210', 'Patna', 4, 1873462, 'pro', 18], ['Maa Durga Builders', 'Sunita Devi', '9934215876', 'Gaya', 3, 4281937, 'pro', 6],
-    ['Shiv Shakti Infra', 'Manoj Singh', '9708123459', 'Nalanda', 2, 9374518, 'trial', 2], ['Anand Electricals', 'Anand Prakash', '9431876520', 'Patna', 4, 1294783, 'free', 0],
-    ['Kumar & Sons Suppliers', 'Vikash Kumar', '9801345672', 'Muzaffarpur', 5, 846219, 'trial', 5], ['Jai Hind Enterprises', 'Ramesh Yadav', '9572846130', 'Bhojpur', 5, 612847, 'free', 0],
-    ['Sai Ram Constructions', 'Deepak Mahto', '9123874650', 'Ranchi', 3, 3617294, 'pro', 23], ['Nirmal Traders', 'Nirmal Gupta', '9835126748', 'Patna', 5, 1027463, 'pro', 11]]
-    .map((r, i) => ({ id: i + 1, name: r[0], owner: r[1], mobile: r[2], dist: r[3], cls: r[4], to: r[5], plan: r[6], days: r[7], joined: now - (40 + i * 11) * DAY }));
-  const TN = [['PCC Road & Drain, Ward No. 14', 'Patna Municipal Corporation', 'Patna', 4873219, 97465, 12], ['Anganwadi Kendra buildings (8 units)', 'ICDS Directorate, Gaya', 'Gaya', 3782415, 75648, 9],
-    ['Har Ghar Nal Jal pipeline extension', 'PHED Division Nalanda', 'Nalanda', 6129847, 122597, 15], ['Electrical AMC, KV Danapur', 'CPWD Patna Division', 'Patna', 2341806, 46836, 3],
-    ['Hostel furniture supply', 'JNV Muzaffarpur', 'Muzaffarpur', 1468392, 29368, 8], ['Govt school renovation', 'Building Construction Dept, Ranchi', 'Ranchi', 2756193, 55124, 11],
-    ['LED street lights supply', 'Nagar Parishad Bodhgaya', 'Gaya', 892374, 17847, 6], ['Panchayat Sarkar Bhawan', 'Rural Works Dept, Bihar Sharif', 'Nalanda', 9812637, 196253, 21]];
-  const tenders = TN.map((t, i) => ({ id: i + 1, title: t[0], dept: t[1], dist: t[2], val: t[3], emd: t[4], days: t[5], st: i === 7 ? 'review' : 'live', src: ['eProc Bihar', 'CPPP', 'GeM'][i % 3] }));
-  tenders.push({ id: 9, title: 'Drain desilting before monsoon', dept: 'Gaya Municipal Corporation', dist: 'Gaya', val: 1238547, emd: 24771, days: 2, st: 'review', src: 'eProc Bihar' });
-  const fee = v => v < 1e6 ? 1499 : v < 5e6 ? 2899 : v < 1e7 ? 4999 : 8499;
-  const A = [[1, 1, 0, '', 7], [2, 2, 1, 'Ritika', 190], [3, 3, 2, 'Amit', 1500], [7, 6, 3, 'Pooja', 2900], [8, 5, 4, 'Amit', 5100], [5, 7, 0, '', 48], [2, 8, 5, 'Ritika', 21000]];
-  const apps = A.map(([c, t, st, staff, mins], i) => { const tn = tenders[t - 1];
-    return { no: 5101 + i, c, t, st, staff, at: now - mins * MIN, fee: fee(tn.val), paid: st >= 3, result: st === 5 ? 'won' : null, when: ['Abhi turant', 'Aaj shaam 5-7 baje', 'Kal subah 10-12 baje'][i % 3],
-      miss: st < 2 ? ['CA turnover certificate'] : [], req: st === 1 ? [{ n: 'Last 3 saal ka ITR', done: false }] : [], log: [{ at: now - mins * MIN, x: 'Apply request bheji', by: 'c' }] }; });
-  const DK = [['gst', 'GST registration'], ['pan', 'PAN'], ['reg', 'PWD registration'], ['dsc', 'Class-3 DSC'], ['itr', 'ITR (last 3 years)'], ['to', 'CA turnover certificate']];
-  const docs = []; let did = 1;
-  C.forEach(c => DK.forEach(([k, n], j) => { const h = (c.id * 7 + j * 3) % 11;
-    const st = h === 0 ? 'none' : h === 1 || h === 5 ? 'pending' : h === 2 ? 'rejected' : 'locked';
-    docs.push({ id: did++, c: c.id, k, n, st, by: h % 2 ? 'team' : 'client', note: st === 'rejected' ? 'Photo dhundhli hai' : '', at: now - (h * 97 + c.id * 13) * MIN,
-      e: k === 'dsc' ? isoIn(14 + c.id * 31 - 60) : k === 'reg' ? isoIn(120 + c.id * 17) : k === 'to' ? isoIn(c.id * 23 - 30) : '', file: st === 'none' ? null : { name: n.replace(/[^A-Za-z0-9]+/g, '_') + '.pdf', size: 151847 + h * 40213 } }); }));
-  const bills = [], rcpts = [];
-  const B = [[1, -24, 'Class-3 DSC banwaya (2 saal)', 1349], [1, -9, 'Tender filing fee: Electrical AMC KV Danapur', 2457], [2, -31, 'Contractor registration (RWD)', 6355], [2, -12, 'Tender filing fee: Anganwadi buildings', 2457],
-    [3, -18, 'CA turnover certificate', 1016], [7, -40, 'Class upgrade file (IV se III)', 8474], [7, -6, 'Tender filing fee: Govt school renovation', 2457], [8, -15, 'GST return filing (3 mahine)', 2031], [5, -3, 'Class-3 DSC banwaya', 1143]];
-  B.forEach(([c, d, desc, tx], i) => bills.push({ no: 'TC/26-27/' + String(41 + i).padStart(3, '0'), c, d: isoIn(d), desc, tx, gst: Math.round(tx * .18) }));
-  [[1, -20, 1000, 'UPI'], [2, -28, 7499, 'Bank transfer'], [2, -10, 2899, 'UPI'], [7, -35, 6000, 'Cheque'], [7, -5, 2899, 'UPI'], [8, -14, 2397, 'Cash'], [3, -16, 1199, 'UPI']]
-    .forEach(([c, d, amt, mode], i) => rcpts.push({ no: 'RC-' + (187 + i), c, d: isoIn(d), amt, mode, ref: '' }));
-  const tix = [[4, 'JV me bhar sakte hain kya? NIT me clear nahi hai.', 22, null], [6, 'Class-V registration kaise milega?', 95, null], [1, 'EMD online jama hoga ya FDR?', 300, 'Online jama hoga, NIT clause 5.1. Hum guide kar denge.'], [5, 'DSC renew karwana hai', 41, null]]
-    .map(([c, q, m, reply], i) => ({ no: 3047 + i, c, q, at: now - m * MIN, reply }));
-  return { clients: C, tenders, apps, docs, bills, rcpts, tix, mails: [], leadSt: { 4: 'New', 6: 'Contacted' }, seenAt: 0,
-    staff: [{ n: 'Ritika', r: 'Support + filing' }, { n: 'Amit', r: 'Bid filing' }, { n: 'Pooja', r: 'Documents + accounts' }],
-    set: { email: '', wa: '', sla: 30, slabs: [1499, 2899, 4999, 8499], price: 199 } };
-}
-let S;
-try { S = JSON.parse(localStorage.getItem('tc_admin1')) || seed(); } catch (e) { S = seed(); }
-const save = () => { try { localStorage.setItem('tc_admin1', JSON.stringify(S)); } catch (e) {} };
-let V = { v: 'dash' }, hist = [], ov = null, f = { st: 'all', staff: 'all', q: '' }, bellOpen = false;
+const empty = () => ({ me: null, clients: [], tenders: [], apps: [], docs: [], bills: [], rcpts: [], tix: [], mails: [], leadSt: {}, staff: [], set: { email: '', wa: '', sla: 30, slabs: [1499, 2899, 4999, 8499], price: 199, firm: {} }, seenAt: 0 });
+let S = empty(), LOCAL = {};
+try { LOCAL = JSON.parse(localStorage.getItem('tc_admin_local')) || {}; } catch (e) {}
+const save = () => { try { localStorage.setItem('tc_admin_local', JSON.stringify({ seenAt: S.seenAt })); } catch (e) {} };
+let V = { v: 'loading' }, hist = [], ov = null, f = { st: 'all', staff: 'all', q: '' }, bellOpen = false, otpSent = false, otpPhone = '', busy = false, lastAlertAt = 0;
 
+async function http(url, body) {
+  const res = await fetch(url, body === undefined ? { credentials: 'same-origin', cache: 'no-store' } : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 || (res.status === 403 && url.includes('/admin/bootstrap'))) { S = empty(); V = { v: 'login' }; ov = null; render(); throw new Error(data.error || 'Admin login karein.'); }
+  if (!res.ok) throw new Error(data.error || 'Kuch gadbad hui. Dobara try karein.');
+  return data;
+}
+const api = (type, payload = {}) => http('/api/admin/action', Object.assign({ type }, payload)).catch(e => { toast(e.message); throw e; });
+const doAct = (type, payload, msg) => api(type, payload).then(r => { if (msg) toast(msg); return load().then(() => r); }, () => {});
+async function load() {
+  let d;
+  try { d = await http('/api/admin/bootstrap'); } catch (e) { if (V.v === 'loading') { V = { v: 'login' }; render(); } return; }
+  const cm = {}, tm = {};
+  const clients = d.clients.map((c, i) => (cm[c.uid] = i + 1, Object.assign({}, c, { id: i + 1 })));
+  const tenders = d.tenders.map((t, i) => (tm[t.uid] = i + 1, Object.assign({}, t, { id: i + 1 })));
+  const newest = d.mails.length ? d.mails[0].at : 0;
+  if (lastAlertAt && newest > lastAlertAt) toast('Naya alert: ' + d.mails[0].sub);
+  lastAlertAt = newest;
+  S = Object.assign(empty(), { me: d.me, clients, tenders, staff: d.staff, set: d.set, mails: d.mails, seenAt: LOCAL.seenAt || 0,
+    apps: d.apps.map(a => Object.assign({}, a, { c: cm[a.c], t: tm[a.t] })).filter(a => a.c && a.t),
+    docs: d.docs.map((x, i) => Object.assign({}, x, { id: i + 1, c: cm[x.c] })).filter(x => x.c),
+    bills: d.bills.map(b => Object.assign({}, b, { c: cm[b.c] })), rcpts: d.rcpts.map(r => Object.assign({}, r, { c: cm[r.c] })),
+    tix: d.tix.map(k => Object.assign({}, k, { c: cm[k.c] })).filter(k => k.c),
+    leadSt: Object.fromEntries(clients.map(c => [c.id, c.lead])) });
+  LOCAL.seenAt = S.seenAt;
+  if (['loading', 'login'].includes(V.v)) V = { v: 'dash' };
+  if (V.v === 'client' && !cl(V.id)) V = { v: 'clients' };
+  if (V.v === 'app' && !S.apps.find(a => a.no === V.id)) V = { v: 'apps' };
+  render();
+}
+const fileB64 = file => new Promise((ok, no) => { if (file.size > 3 * 1024 * 1024) return no(new Error('File 3 MB se chhoti honi chahiye'));
+  const r = new FileReader(); r.onload = () => ok({ name: file.name, type: file.type || 'application/octet-stream', data: String(r.result) }); r.onerror = () => no(new Error('File padh nahi paaye')); r.readAsDataURL(file); });
 const cl = id => S.clients.find(c => c.id === id);
 const tn = id => S.tenders.find(t => t.id === id);
 const btot = b => b.tx + b.gst;
@@ -150,7 +147,7 @@ function go(v) { hist.push(V); V = v; bellOpen = false; render(); window.scrollT
 function toast(m) { const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
 const back = (l = 'Wapas') => `<button class="btn g sm" data-a="back">← ${l}</button>`;
 const top = (title, extra = '') => { const n = alerts(), nn = n.filter(x => x.at > S.seenAt).length;
-  return `<div class="top"><h1>${title}</h1>${extra}<button class="btn o sm" data-a="sim">Demo: nayi apply request</button>
+  return `<div class="top"><h1>${title}</h1>${extra}<button class="btn g sm" data-a="refresh">Refresh</button>
   <div class="bell"><button class="btn g sm" data-a="bell" aria-label="Notifications" aria-expanded="${bellOpen}">Alerts${nn ? `<span class="c">${nn}</span>` : ''}</button>
   ${bellOpen ? `<div class="card drop">${n.slice(0, 8).map(x => `<div class="q" style="cursor:pointer" data-a="goto" data-g='${esc(JSON.stringify(x.go))}'><span class="dot" style="background:${x.c}"></span><div><b style="font-size:14px">${esc(x.t)}</b><div class="sub">${esc(x.s)}</div><div class="note">${ago(x.at)}</div></div></div>`).join('') || '<div class="sub" style="padding:12px 0">Koi alert nahi</div>'}</div>` : ''}</div></div>`; };
 
@@ -161,6 +158,13 @@ const ledgerTbl = c => { let bal = 0; const R = [...S.bills.filter(b => b.c === 
   return `<div class="scroll"><table class="tbl"><tr><th>Date</th><th>Vivaran</th><th class="n">Debit</th><th class="n">Credit</th><th class="n">Balance</th></tr>${R.map(r => (bal += r.dr - r.cr, `<tr><td style="white-space:nowrap">${fd(r.d)}</td><td>${r.b !== undefined ? `<button class="btn g sm" style="min-height:28px;padding:0 6px;margin-right:6px" data-a="inv" data-id="${r.b}">Bill</button>` : ''}${esc(r.x)}</td><td class="n">${r.dr ? rs(r.dr) : ''}</td><td class="n" style="color:#047857">${r.cr ? rs(r.cr) : ''}</td><td class="n"><b>${rs(bal)}</b></td></tr>`)).join('') || '<tr><td colspan="5" class="sub">Koi entry nahi</td></tr>'}</table></div>`; };
 
 const VIEWS = {
+loading() { return `<div class="card" style="max-width:420px;margin:60px auto"><h2>Load ho raha hai…</h2></div>`; },
+login() {
+  return `<form class="card col" id="lf" style="max-width:420px;width:100%;margin:min(12vh,80px) auto 0"><div class="row"><div class="logo">TC</div><div><b style="font:700 18px 'Space Grotesk',sans-serif">Tender-Connect Admin</b><div class="sub">Sirf team ke registered number se</div></div></div>
+   ${otpSent ? `<div class="sub">OTP bheja gaya: <b>+91 ${esc(otpPhone)}</b> <button type="button" class="btn g sm" data-a="otpback">Number badlein</button></div><label class="fld">OTP<input id="lo" required inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>`
+     : `<label class="fld">Mobile number<input id="lm" required type="tel" inputmode="numeric" maxlength="10" value="${esc(otpPhone)}"></label>`}
+   <button class="btn" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Ruko…' : otpSent ? 'Login karein' : 'OTP bhejein'}</button></form>`;
+},
 dash() {
   const nA = S.apps.filter(a => a.st === 0), lt = S.apps.filter(late), pd = S.docs.filter(d => d.st === 'pending').length, tdue = S.clients.reduce((x, c) => x + Math.max(0, due(c.id)), 0);
   const mfee = S.rcpts.filter(r => daysTo(r.d) >= -30).reduce((x, r) => x + r.amt, 0), pro = S.clients.filter(c => c.plan === 'pro').length;
@@ -192,7 +196,7 @@ app() {
    <div class="card col"><h2>Kaam aage badhayein</h2><div class="row wr" style="gap:10px"><label class="fld" style="flex:1;min-width:160px">Status<select data-ast="${a.no}">${APPST.map((s, i) => `<option value="${i}" ${i === a.st ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
     <label class="fld" style="flex:1;min-width:140px">Assign<select data-asf="${a.no}"><option value="">Kisi ko nahi</option>${S.staff.map(s => `<option ${s.n === a.staff ? 'selected' : ''}>${esc(s.n)}</option>`).join('')}</select></label></div>
     <label class="fld">Contractor ko message / document maangein<input id="amsg" placeholder="Jaise: Last 3 saal ka ITR bhejein"></label>
-    <div class="row wr"><button class="btn sm" data-a="amsg" data-id="${a.no}">Message bhejein</button><button class="btn g sm" data-a="areq" data-id="${a.no}">Document maangein</button>${!a.paid ? `<button class="btn o sm" data-a="abill" data-id="${a.no}">Filing fee ka bill banayein</button>` : ''}</div>
+    <div class="row wr"><button class="btn sm" data-a="amsg" data-id="${a.no}">Message bhejein</button><button class="btn g sm" data-a="areq" data-id="${a.no}">Document maangein</button>${!a.paid ? `<button class="btn o sm" data-a="abill" data-id="${a.no}">Filing fee ka bill banayein</button><button class="btn gr sm" data-a="apaid" data-id="${a.no}">Fee mil gayi</button>` : ''}</div>
     ${a.st === 4 && !a.result ? `<div class="row wr"><button class="btn gr sm" data-a="ares" data-k="won" data-id="${a.no}">Result: L1 aaye (jeete)</button><button class="btn sm" style="background:#64748B" data-a="ares" data-k="lost" data-id="${a.no}">Result: Nahi mila</button></div>` : ''}</div></div>
    <div class="col">${a.req.length ? `<div class="card"><h2 style="margin-bottom:6px">Maange gaye documents</h2>${a.req.map(r => `<div class="q" style="padding:8px 0"><span class="bdg ${r.done ? 'b-ok' : 'b-yel'}">${r.done ? 'Aa gaya' : 'Baaki'}</span><span>${esc(r.n)}</span></div>`).join('')}</div>` : ''}
     <div class="card"><h2 style="margin-bottom:10px">Timeline</h2><div class="tl">${a.log.slice().reverse().map(l => `<div><span class="note">${l.by === 't' ? 'Team' : 'Contractor'} · ${ago(l.at)}</span><br>${esc(l.x)}</div>`).join('')}</div></div></div></div>`;
@@ -224,6 +228,7 @@ client() {
      <div class="card"><h2 style="margin-bottom:8px">Ledger</h2>${ledgerTbl(c.id)}<div class="note" style="margin-top:8px">Ye ledger aur bills client ke app me "Hisab / Ledger" me view-only dikhte hain.</div></div>`; }
   if (tab === 'apps') { const L = S.apps.filter(a => a.c === c.id).reverse(); body = `<div class="card">${L.length ? appTbl(L) : '<div class="sub">Is client ki koi application nahi.</div>'}</div>`; }
   if (tab === 'info') body = `<div class="card"><div class="grid g4">${[['Owner', c.owner], ['Mobile', '+91 ' + c.mobile], ['District', c.dist], ['Registration', 'Class-' + ROM[c.cls]], ['Turnover', rs(c.to)], ['Joined', ago(c.joined)]].map(([k, v]) => `<div><div class="note">${k}</div><b>${esc(v)}</b></div>`).join('')}</div>
+    <div class="row wr" style="margin-top:14px"><button class="btn gr sm" data-a="pro1" data-id="${c.id}">Pro chalu karein (1 mahina)</button><span class="sub">UPI payment check karne ke baad dabayein</span></div>
     <label class="fld" style="margin-top:14px">Internal note (sirf team dekhegi)<textarea id="cnote" data-cid="${c.id}" placeholder="Jaise: Road ke kaam me interest, bade tender ke liye JV chahiye">${esc(c.note || '')}</textarea></label></div>`;
   return top(esc(c.name), back()) + `<div class="card row wr sp"><div><b>${esc(c.owner)}</b> · +91 ${esc(c.mobile)} · ${esc(c.dist)} · Class-${ROM[c.cls]}</div><div class="row wr">${planB(c)}${d > 0 ? `<span class="bdg b-hot">${rs(d)} due</span>` : ''}</div></div>
    <div class="tabs" role="tablist">${T.map(([k, l]) => `<button class="tab ${tab === k ? 'on' : ''}" role="tab" aria-selected="${tab === k}" data-a="ctab" data-k="${k}">${l}</button>`).join('')}</div>${body}`;
@@ -254,28 +259,32 @@ leads() {
 subs() {
   const P = S.clients.filter(c => c.plan === 'pro'), Tr = S.clients.filter(c => c.plan === 'trial');
   return top('Subscriptions') + `<div class="grid g4">${[['Pro subscribers', P.length], ['MRR', rs(P.length * S.set.price)], ['Trial chal rahe', Tr.length], ['Is hafte renew', P.filter(c => c.days <= 7).length]].map(([k, v]) => `<div class="card kpi"><div class="k">${k}</div><div class="n">${v}</div></div>`).join('')}</div>
-  <div class="card"><div class="scroll"><table class="tbl"><tr><th>Contractor</th><th>Plan</th><th class="hide-s">Joined</th><th class="n">Amount</th></tr>${[...P, ...Tr].sort((a, b) => a.days - b.days).map(c => `<tr class="ck" data-a="goto" data-g='${esc(JSON.stringify({ v: 'client', id: c.id, tab: 'info' }))}'><td><b>${esc(c.name)}</b><div class="sub">${esc(c.dist)}</div></td><td>${planB(c)}</td><td class="hide-s sub">${ago(c.joined)}</td><td class="n">${c.plan === 'pro' ? rs(S.set.price) + '/m' : '—'}</td></tr>`).join('')}</table></div><div class="note" style="margin-top:8px">Asli app me payment Razorpay subscription se auto-renew hoga aur yahan sync hoga.</div></div>`;
+  <div class="card"><div class="scroll"><table class="tbl"><tr><th>Contractor</th><th>Plan</th><th class="hide-s">Joined</th><th class="n">Amount</th></tr>${[...P, ...Tr].sort((a, b) => a.days - b.days).map(c => `<tr class="ck" data-a="goto" data-g='${esc(JSON.stringify({ v: 'client', id: c.id, tab: 'info' }))}'><td><b>${esc(c.name)}</b><div class="sub">${esc(c.dist)}</div></td><td>${planB(c)}</td><td class="hide-s sub">${ago(c.joined)}</td><td class="n">${c.plan === 'pro' ? rs(S.set.price) + '/m' : '—'}</td></tr>`).join('')}</table></div><div class="note" style="margin-top:8px">Abhi Pro plan client ke profile se "Pro chalu karein" dabake lagta hai (UPI payment check karne ke baad).</div></div>`;
 },
 tenders() {
   return top('Tenders') + `<div class="card"><div class="sub" style="margin-bottom:8px">Portals se aaye naye tender pehle "Review" me aate hain. Check karke publish karne par contractors ke app me dikhenge.</div><div class="scroll"><table class="tbl"><tr><th>Tender</th><th class="hide-s">Source</th><th class="n">Value</th><th>Status</th><th></th></tr>
    ${S.tenders.slice().sort((a, b) => (a.st === 'review' ? 0 : 1) - (b.st === 'review' ? 0 : 1)).map(t => `<tr><td><b>${esc(t.title)}</b><div class="sub">${esc(t.dept)} · ${esc(t.dist)} · last date ${dt(t.days)}</div></td><td class="hide-s sub">${esc(t.src)}</td><td class="n">${rs(t.val)}</td><td>${t.st === 'review' ? '<span class="bdg b-yel">Review</span>' : '<span class="bdg b-ok">Live</span>'}</td><td>${t.st === 'review' ? `<button class="btn gr sm" data-a="tpub" data-id="${t.id}">Publish</button>` : `<span class="sub">${S.apps.filter(a => a.t === t.id).length} apply</span>`}</td></tr>`).join('')}</table></div></div>
   <form class="card col" id="tf"><h2>Tender manually add karein</h2><div class="grid g4"><label class="fld" style="grid-column:1/-1">Tender ka naam<input id="tt" required placeholder="Jaise: Construction of PCC road, Ward 22"></label>
    <label class="fld">Department<input id="tdp" required placeholder="Jaise: Nagar Nigam Patna"></label><label class="fld">District<input id="tdi" required value="Patna"></label>
-   <label class="fld">Value (₹)<input id="tv" required inputmode="numeric"></label><label class="fld">Last date tak din<input id="tdy" required inputmode="numeric" value="10"></label></div><button class="btn" type="submit" style="align-self:flex-start">Add &amp; publish</button></form>`;
+   <label class="fld">Value (₹)<input id="tv" required inputmode="numeric"></label><label class="fld">Last date tak din<input id="tdy" required inputmode="numeric" value="10"></label>
+   <label class="fld">Category<select id="tcat"><option>Civil</option><option>Electrical</option><option>Supply</option></select></label><label class="fld">Level<select id="tlv"><option>State</option><option>Central</option><option>Local</option></select></label>
+   <label class="fld">State<input id="tst" value="Bihar"></label><label class="fld">Min class (1-5)<input id="tcls" inputmode="numeric" value="5"></label>
+   <label class="fld" style="grid-column:1/-1">Short summary (contractor ko dikhega)<input id="tsum" placeholder="Jaise: Ward 22 me 800 m PCC road, 4 mahine"></label></div><button class="btn" type="submit" style="align-self:flex-start">Add &amp; publish</button></form>`;
 },
 team() {
   return top('Team') + `<div class="card"><div class="scroll"><table class="tbl"><tr><th>Staff</th><th class="n">Chal rahi</th><th class="n">Bid submit</th><th class="n">Jeete</th><th class="n hide-s">Fee collected</th></tr>
   ${S.staff.map(s => { const A = S.apps.filter(a => a.staff === s.n); return `<tr><td><b>${esc(s.n)}</b><div class="sub">${esc(s.r)}</div></td><td class="n">${A.filter(a => a.st > 0 && a.st < 4).length}</td><td class="n">${A.filter(a => a.st >= 4).length}</td><td class="n">${A.filter(a => a.result === 'won').length}</td><td class="n hide-s">${rs(A.filter(a => a.paid).reduce((x, a) => x + a.fee, 0))}</td></tr>`; }).join('')}</table></div></div>
-  <form class="card row wr" id="sf" style="align-items:flex-end"><label class="fld" style="flex:1;min-width:160px">Naam<input id="sn" required></label><label class="fld" style="flex:1;min-width:160px">Kaam<input id="sr" required placeholder="Jaise: Bid filing"></label><button class="btn" type="submit">Staff add karein</button></form>`;
+  <form class="card row wr" id="sf" style="align-items:flex-end"><label class="fld" style="flex:1;min-width:160px">Naam<input id="sn" required></label><label class="fld" style="flex:1;min-width:160px">Mobile (isi se admin login)<input id="sm" required inputmode="numeric" maxlength="10"></label><label class="fld" style="flex:1;min-width:160px">Kaam<input id="sr" required placeholder="Jaise: Bid filing"></label><button class="btn" type="submit">Staff add karein</button></form>`;
 },
 settings() {
   return top('Settings') + `<form class="card col" id="setf"><h2>Alerts</h2><div class="grid g2"><label class="fld">Nayi apply request ka email kis par jaye<input id="se" type="email" value="${esc(S.set.email)}" placeholder="aapka-email@firm.in"></label><label class="fld">WhatsApp alert number<input id="sw" inputmode="numeric" value="${esc(S.set.wa)}" placeholder="10 digit"></label>
    <label class="fld">SLA: kitne minute me contact karna hai<input id="ssla" inputmode="numeric" value="${S.set.sla}"></label><label class="fld">Subscription price (₹/month)<input id="sp" inputmode="numeric" value="${S.set.price}"></label></div>
    <h2>Filing fee slabs (tender value ke hisaab se)</h2><div class="grid g4">${['10 lakh tak', '10–50 lakh', '50 lakh–1 Cr', '1 Cr se upar'].map((l, i) => `<label class="fld">${l}<input id="sl${i}" inputmode="numeric" value="${S.set.slabs[i]}"></label>`).join('')}</div>
    <button class="btn" type="submit" style="align-self:flex-start">Save karein</button></form>
-  <div class="card col"><h2>Emails jo bheje gaye (demo log)</h2>${S.mails.slice().reverse().map(m => `<div style="border-top:1px solid var(--line);padding-top:10px"><div class="note">To: ${esc(S.set.email || '(email set karein)')} · ${ago(m.at)}</div><b>${esc(m.sub)}</b><div class="sub" style="white-space:pre-line">${esc(m.body)}</div></div>`).join('') || '<div class="sub">Abhi koi email nahi. "Demo: nayi apply request" dabake dekhein.</div>'}
-   <div class="note">Demo me email asli me nahi jaata. Asli app me server (jaise Resend/SES) se turant jayega.</div></div>
-  <button class="btn g" data-a="reset" style="align-self:flex-start">Demo data reset karein</button>`;
+  <div class="card col"><h2>Alerts log (nayi requests, documents, payments)</h2>${S.mails.slice().reverse().map(m => `<div style="border-top:1px solid var(--line);padding-top:10px"><div class="note">To: ${esc(S.set.email || '(email set karein)')} · ${ago(m.at)}</div><b>${esc(m.sub)}</b><div class="sub" style="white-space:pre-line">${esc(m.body)}</div></div>`).join('') || '<div class="sub">Abhi koi email nahi. "Demo: nayi apply request" dabake dekhein.</div>'}
+   <div class="note">Email bhejna abhi chalu nahi hai (Resend key aane par jodenge). Tab tak har alert yahan aur Alerts button me aata hai, aur page har 30 second me apne aap refresh hota hai.</div></div>
+  <div class="card"><h2>Bill ki detail</h2><div class="sub">Firm: <b>${esc(S.set.firm.name || '')}</b> · UPI: <b>${esc(S.set.firm.upi || '')}</b> · SAC: ${esc(S.set.firm.sac || '')}</div></div>
+  <button class="btn g" data-a="logout" style="align-self:flex-start">Logout</button>`;
 }
 };
 
@@ -283,75 +292,76 @@ function overlay() {
   if (!ov) return '';
   if (ov.k === 'doc') { const d = S.docs.find(x => x.id === ov.id), [s, b] = dstat(d);
     return `<div class="ov" data-a="close"><div role="dialog" aria-label="${esc(d.n)}"><div class="row sp"><h2>${esc(d.n)}</h2><button class="btn g sm" data-a="close">Band</button></div><div class="sub">${esc(cl(d.c).name)} · <span class="bdg ${b}">${esc(s)}</span></div>
-     ${d.file && d.file.data ? `<img src="${d.file.data}" alt="${esc(d.n)}" style="width:100%;border-radius:10px">` : `<div class="card" style="text-align:center;background:var(--soft)"><b>${esc(d.file ? d.file.name : 'File nahi')}</b><div class="note">${d.file ? kb(d.file.size) + ' · demo me sirf photo ka preview dikhta hai' : ''}</div></div>`}
+     ${d.file && /^image\//.test(d.file.type || '') ? `<img src="/api/docs/${esc(d.uid)}" alt="${esc(d.n)}" style="width:100%;border-radius:10px">` : `<div class="card" style="text-align:center;background:var(--soft)"><b>${esc(d.file ? d.file.name : 'File nahi')}</b><div class="note">${d.file ? kb(d.file.size) : ''}</div>${d.file ? `<a class="btn g sm" style="margin-top:10px" href="/api/docs/${esc(d.uid)}" target="_blank" rel="noopener">File kholein</a>` : ''}</div>`}
      ${d.st === 'pending' ? `<label class="fld">Reject ka kaaran (agar reject karein)<input id="rjr" placeholder="Jaise: photo saaf nahi hai"></label><div class="row wr"><button class="btn gr" data-a="dlock" data-id="${d.id}">Verify &amp; lock</button><button class="btn r" data-a="drej" data-id="${d.id}">Reject</button></div>` : ''}</div></div>`; }
   if (ov.k === 'inv') { const b = S.bills[ov.id], c = cl(b.c), cg = Math.floor(b.gst / 2);
-    return `<div class="ov" data-a="close"><div role="dialog" aria-label="Invoice ${esc(b.no)}"><div class="row sp"><h2>TAX INVOICE · ${esc(b.no)}</h2><button class="btn g sm" data-a="close">Band</button></div><div class="sub">Date ${fd(b.d)} · Aapki filing firm (naam, GSTIN, address asli app me)</div>
+    return `<div class="ov" data-a="close"><div role="dialog" aria-label="Invoice ${esc(b.no)}"><div class="row sp"><h2>TAX INVOICE · ${esc(b.no)}</h2><button class="btn g sm" data-a="close">Band</button></div><div class="sub">Date ${fd(b.d)} · ${esc(S.set.firm.name || '')} · UPI ${esc(S.set.firm.upi || '')}</div>
      <div class="card" style="background:var(--soft)"><div class="note">Bill to</div><b>${esc(c.name)}</b><div class="sub">${esc(c.owner)} · +91 ${esc(c.mobile)} · ${esc(c.dist)}</div></div>
      <table class="tbl"><tr><th>Vivaran</th><th class="n">Amount</th></tr><tr><td>${esc(b.desc)}</td><td class="n">${rs(b.tx)}</td></tr>${b.gst ? `<tr><td>CGST 9%</td><td class="n">${rs(cg)}</td></tr><tr><td>SGST 9%</td><td class="n">${rs(b.gst - cg)}</td></tr>` : ''}<tr><td><b>Total</b></td><td class="n"><b>${rs(btot(b))}</b></td></tr></table></div></div>`; }
   return '';
 }
 function render() {
+  document.querySelector('.side').style.display = S.me ? '' : 'none';
   $('#side').innerHTML = `<div class="brand"><div class="logo">TC</div><div><b>Tender-Connect</b><span>Admin · filing &amp; support team</span></div></div>` +
     NAV.map(([k, l]) => { const n = cnt(k), on = V.v === k || (k === 'apps' && V.v === 'app') || (k === 'clients' && V.v === 'client'); return `<button class="nv ${on ? 'on' : ''}" data-a="nav" data-k="${k}" ${on ? 'aria-current="page"' : ''}>${l}${n ? `<span class="c">${n}</span>` : ''}</button>`; }).join('');
-  $('#main').innerHTML = VIEWS[V.v]() + `<div class="note">Sample data: client, tender aur amounts demo ke liye hain.</div>`;
+  $('#main').innerHTML = VIEWS[V.v]() + (S.me ? `<div class="note">"Sample" source wale tender testing ke liye hain. Logged in: ${esc(S.me.name)} (${esc(S.me.role)})</div>` : '');
   $('#layer').innerHTML = overlay();
 }
-const readF = (file, cb) => { const m = { name: file.name, size: file.size };
-  if (/^image\//.test(file.type) && file.size < 700000) { const r = new FileReader(); r.onload = () => { if (/^data:image\//.test(r.result)) m.data = r.result; cb(m); }; r.onerror = () => cb(m); r.readAsDataURL(file); } else cb(m); };
-function simulate() {
-  const c = S.clients[Math.floor(Math.random() * S.clients.length)], live = S.tenders.filter(t => t.st === 'live'), t = live[Math.floor(Math.random() * live.length)];
-  const miss = S.docs.filter(d => d.c === c.id && !(d.st === 'locked' && (daysTo(d.e) ?? 1) >= 0)).map(d => d.n);
-  const a = { no: 5101 + S.apps.length, c: c.id, t: t.id, st: 0, staff: '', at: Date.now(), fee: ffee(t.val), paid: false, result: null, when: 'Abhi turant', miss, req: [], log: [{ at: Date.now(), x: 'Apply request bheji', by: 'c' }] };
-  S.apps.push(a);
-  S.mails.push({ at: Date.now(), sub: `Naya tender apply: ${c.name} · APP-${a.no}`, body: `Contractor: ${c.name} (${c.owner})\nMobile: +91 ${c.mobile}\nTender: ${t.title}\nDepartment: ${t.dept}, ${t.dist}\nValue: ${rs(t.val)} | EMD: ${rs(t.emd)}\nLast date: ${dt(t.days)} (${t.days} din baaki)\nMissing documents: ${miss.join(', ') || 'Koi nahi'}\nFiling fee: ${rs(a.fee)}` });
-  save(); render(); toast(`Nayi apply request: ${c.name} → ${t.title}. Email ${S.set.email ? S.set.email + ' par' : ''} bheja gaya.`);
-}
-
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-a]'); if (!b) { if (bellOpen) { bellOpen = false; render(); } return; }
   const a = b.dataset.a, id = +b.dataset.id, k = b.dataset.k;
   if (a === 'close') { if (ev.target !== b) return; ov = null; render(); return; }
+  const C = () => cl(id), D = () => S.docs.find(x => x.id === id);
   if (a === 'nav') { hist = []; V = { v: k }; f = { st: 'all', staff: 'all', q: '' }; bellOpen = false; render(); window.scrollTo(0, 0); }
   else if (a === 'goto') { ov = null; go(JSON.parse(b.dataset.g)); }
   else if (a === 'back') { V = hist.pop() || { v: 'dash' }; render(); }
-  else if (a === 'bell') { bellOpen = !bellOpen; if (!bellOpen) S.seenAt = Date.now(); save(); render(); }
-  else if (a === 'sim') simulate();
+  else if (a === 'bell') { bellOpen = !bellOpen; if (!bellOpen) { S.seenAt = Date.now(); LOCAL.seenAt = S.seenAt; save(); } render(); }
+  else if (a === 'refresh') load().then(() => toast('Refresh ho gaya'));
   else if (a === 'ctab') { V = Object.assign({}, V, { tab: k }); render(); }
   else if (a === 'dview') { ov = { k: 'doc', id }; render(); }
   else if (a === 'inv') { ov = { k: 'inv', id }; render(); }
-  else if (a === 'dlock') { const d = S.docs.find(x => x.id === id); d.st = 'locked'; d.note = ''; ov = null; save(); render(); toast(`${d.n} verify ho ke lock ho gaya. Ab tender me use hoga.`); }
-  else if (a === 'drej') { const d = S.docs.find(x => x.id === id), r = $('#rjr'); d.st = 'rejected'; d.note = (r && r.value.trim()) || 'Document saaf nahi hai'; ov = null; save(); render(); toast('Reject kiya, client ko notification gaya'); }
-  else if (a === 'dunlock') { S.docs.find(x => x.id === id).st = 'pending'; save(); render(); toast('Unlock: client ab naya document daal sakta hai'); }
-  else if (a === 'amsg' || a === 'areq') { const ap = S.apps.find(x => x.no === id), v = $('#amsg').value.trim(); if (!v) return toast('Pehle message likhein');
-    if (a === 'areq') { ap.req.push({ n: v, done: false }); logA(ap, 'Document maanga: ' + v); } else logA(ap, v); if (ap.st === 0) ap.st = 1; save(); render(); toast('Contractor ke app me chala gaya'); }
-  else if (a === 'abill') { const ap = S.apps.find(x => x.no === id), tx = Math.round(ap.fee / 1.18); S.bills.push({ no: 'TC/26-27/' + String(41 + S.bills.length).padStart(3, '0'), c: ap.c, d: isoIn(0), desc: 'Tender filing fee: ' + tn(ap.t).title + ' (APP-' + ap.no + ')', tx, gst: ap.fee - tx }); logA(ap, `Filing fee ka bill bana: ${rs(ap.fee)}`); if (ap.st === 0) ap.st = 1; save(); render(); toast('Bill client ke ledger me jud gaya'); }
-  else if (a === 'ares') { const ap = S.apps.find(x => x.no === id); ap.result = k; ap.st = 5; logA(ap, k === 'won' ? 'Result: L1 aaye, tender mila!' : 'Result: is baar tender nahi mila'); save(); render(); }
-  else if (a === 'remind') toast(`Reminder bheja: ${cl(id).name} ke app me notification + WhatsApp`);
-  else if (a === 'treply') { const tk = S.tix.find(x => x.no === id), v = $('#tr' + id).value.trim(); if (!v) return toast('Pehle jawab likhein'); tk.reply = v; save(); render(); toast('Jawab contractor ke chat me chala gaya'); }
-  else if (a === 'tpub') { S.tenders.find(t => t.id === id).st = 'live'; save(); render(); toast('Tender live: ON location wale contractors ko alert gaya'); }
-  else if (a === 'reset') { S = seed(); hist = []; V = { v: 'dash' }; save(); render(); toast('Demo data reset ho gaya'); }
+  else if (a === 'dlock') { const d = D(); ov = null; doAct('doc_lock', { uid: d.uid }, `${d.n} verify ho ke lock ho gaya. Ab tender me use hoga.`); }
+  else if (a === 'drej') { const d = D(), r = $('#rjr'); ov = null; doAct('doc_reject', { uid: d.uid, note: (r && r.value.trim()) || '' }, 'Reject kiya, client ko dikhega'); }
+  else if (a === 'dunlock') doAct('doc_unlock', { uid: D().uid }, 'Unlock: client ab naya document daal sakta hai');
+  else if (a === 'amsg' || a === 'areq') { const v = $('#amsg').value.trim(); if (!v) return toast('Pehle message likhein'); doAct(a === 'areq' ? 'app_docreq' : 'app_msg', { no: id, x: v }, 'Contractor ke app me chala gaya'); }
+  else if (a === 'abill') doAct('app_bill', { no: id }, 'Bill client ke ledger me jud gaya');
+  else if (a === 'apaid') doAct('app_paid', { no: id }, 'Fee paid mark ho gayi. Hisab me receipt bhi bana dein.');
+  else if (a === 'ares') doAct('app_result', { no: id, r: k }, 'Result update ho gaya');
+  else if (a === 'remind') doAct('remind', { c: C().uid }, `Reminder: ${C().name} ke app me notification`);
+  else if (a === 'pro1') doAct('plan_pro', { c: C().uid, months: 1 }, 'Pro plan 1 mahine ke liye chalu');
+  else if (a === 'treply') { const v = $('#tr' + id).value.trim(); if (!v) return toast('Pehle jawab likhein'); doAct('ticket_reply', { no: id, x: v }, 'Jawab contractor ke chat me chala gaya'); }
+  else if (a === 'tpub') doAct('tender_publish', { uid: S.tenders.find(t => t.id === id).uid }, 'Tender live ho gaya');
+  else if (a === 'otpback') { otpSent = false; render(); }
+  else if (a === 'logout') http('/api/auth/logout', { admin: true }).catch(() => {}).finally(() => { S = empty(); otpSent = false; V = { v: 'login' }; render(); });
 });
 document.addEventListener('change', ev => { const el = ev.target;
-  if (el.dataset.ast) { const ap = S.apps.find(x => x.no === +el.dataset.ast); ap.st = +el.value; logA(ap, 'Status update: ' + APPST[ap.st]); save(); render(); toast('Status update: contractor ko notification gaya'); }
-  if (el.dataset.asf !== undefined) { const ap = S.apps.find(x => x.no === +el.dataset.asf); ap.staff = el.value; if (el.value) logA(ap, el.value + ' aapka case dekh rahe hain'); save(); render(); }
-  if (el.dataset.lead) { S.leadSt[el.dataset.lead] = el.value; if (el.value === 'Converted') { const c = cl(+el.dataset.lead); c.plan = 'pro'; c.days = 30; } save(); render(); toast('Lead status update'); }
+  if (el.dataset.ast) doAct('app_stage', { no: +el.dataset.ast, st: +el.value }, 'Status update: contractor ko dikhega');
+  if (el.dataset.asf !== undefined) doAct('app_assign', { no: +el.dataset.asf, staff: el.value });
+  if (el.dataset.lead) { const c = cl(+el.dataset.lead); if (el.value === 'Converted') doAct('plan_pro', { c: c.uid, months: 1 }, 'Converted: Pro 1 mahine ke liye chalu'); else doAct('lead', { c: c.uid, v: el.value }, 'Lead status update'); }
   if (el.id === 'fst') { f.st = el.value; render(); } if (el.id === 'fsf') { f.staff = el.value; render(); }
-  if (el.id === 'cnote') { cl(+el.dataset.cid).note = el.value; save(); toast('Note save ho gaya'); }
+  if (el.id === 'cnote') doAct('client_note', { c: cl(+el.dataset.cid).uid, x: el.value }, 'Note save ho gaya');
 });
 document.addEventListener('input', ev => { if (ev.target.id === 'fq') { f.q = ev.target.value; const p = ev.target.selectionStart; render(); const n = $('#fq'); n.focus(); n.setSelectionRange(p, p); } });
 document.addEventListener('submit', ev => { ev.preventDefault(); const id = ev.target.id, num = s => parseInt(($(s).value || '').replace(/\D/g, '')) || 0;
+  if (id === 'lf') {
+    if (busy) return;
+    if (!otpSent) { otpPhone = $('#lm').value.replace(/\D/g, '').slice(-10); if (!/^[6-9]\d{9}$/.test(otpPhone)) return toast('Sahi 10 digit mobile daalein');
+      busy = true; render(); http('/api/auth/send-otp', { phone: otpPhone, admin: true }).then(r => { otpSent = true; toast(r.test ? 'Test mode: OTP 123456 daalein' : 'OTP bheja gaya'); }, e => toast(e.message)).finally(() => { busy = false; render(); }); }
+    else { const otp = $('#lo').value.replace(/\D/g, ''); busy = true; render();
+      http('/api/auth/verify-otp', { phone: otpPhone, otp, admin: true }).then(() => { otpSent = false; V = { v: 'loading' }; return load(); }, e => toast(e.message)).finally(() => { busy = false; if (V.v === 'login') render(); }); }
+  }
   if (id === 'duf') { const fl = $('#dufile').files[0], sel = $('#duk'); if (!fl) return toast('File chuniye');
-    readF(fl, m => { const k = sel.value, ex = S.docs.find(d => d.c === V.id && d.k === k && k !== 'oth'), doc = { c: V.id, k, n: sel.options[sel.selectedIndex].text, st: 'locked', by: 'team', note: '', at: Date.now(), e: $('#due').value, file: m };
-      if (ex) Object.assign(ex, doc); else S.docs.push(Object.assign(doc, { id: Math.max(...S.docs.map(d => d.id)) + 1 })); save(); render(); toast('Client ke profile me save ho ke lock ho gaya'); }); }
-  if (id === 'bf') { const a = num('#ba'); if (!a) return toast('Amount daalein'); const dx = $('#bdx').value.trim(), b = { no: 'TC/26-27/' + String(41 + S.bills.length).padStart(3, '0'), c: V.id, d: isoIn(0), desc: $('#bd').value + (dx ? ': ' + dx : ''), tx: a, gst: $('#bg').checked ? Math.round(a * .18) : 0 };
-    S.bills.push(b); save(); render(); toast(`Bill ${b.no} bana: ${rs(btot(b))}. Client ke app me dikh raha hai.`); }
-  if (id === 'rf') { const a = num('#ra'); if (!a) return toast('Amount daalein'); const r = { no: 'RC-' + (187 + S.rcpts.length), c: V.id, d: isoIn(0), amt: a, mode: $('#rm').value, ref: $('#rref').value.trim() }; S.rcpts.push(r); save(); render(); toast(`Receipt ${r.no}: ${rs(a)} entry ho gayi`); }
-  if (id === 'tf') { const v = num('#tv'); if (!v) return toast('Value daalein'); S.tenders.push({ id: Math.max(...S.tenders.map(t => t.id)) + 1, title: $('#tt').value.trim(), dept: $('#tdp').value.trim(), dist: $('#tdi').value.trim(), val: v, emd: Math.round(v * .02), days: num('#tdy') || 10, st: 'live', src: 'Manual' }); save(); render(); toast('Tender publish ho gaya'); }
-  if (id === 'sf') { S.staff.push({ n: $('#sn').value.trim(), r: $('#sr').value.trim() }); save(); render(); toast('Staff add ho gaya'); }
-  if (id === 'setf') { S.set.email = $('#se').value.trim(); S.set.wa = $('#sw').value.trim(); S.set.sla = num('#ssla') || 30; S.set.price = num('#sp') || 199; S.set.slabs = [0, 1, 2, 3].map(i => num('#sl' + i) || S.set.slabs[i]); save(); render(); toast('Settings save ho gayi'); }
+    fileB64(fl).then(file => doAct('doc_upload', { c: cl(V.id).uid, k: sel.value, n: sel.options[sel.selectedIndex].text, e: $('#due').value, file }, 'Client ke profile me save ho ke lock ho gaya'), e => toast(e.message)); }
+  if (id === 'bf') { const a = num('#ba'); if (!a) return toast('Amount daalein'); const dx = $('#bdx').value.trim();
+    doAct('bill_add', { c: cl(V.id).uid, desc: $('#bd').value + (dx ? ': ' + dx : ''), tx: a, gst: $('#bg').checked }).then(r => r && toast(`Bill ${r.no} bana: ${rs(r.total)}. Client ke app me dikh raha hai.`)); }
+  if (id === 'rf') { const a = num('#ra'); if (!a) return toast('Amount daalein'); doAct('rcpt_add', { c: cl(V.id).uid, amt: a, mode: $('#rm').value, ref: $('#rref').value.trim() }).then(r => r && toast(`Receipt ${r.no}: ${rs(a)} entry ho gayi`)); }
+  if (id === 'tf') { const v = num('#tv'); if (!v) return toast('Value daalein');
+    doAct('tender_add', { title: $('#tt').value.trim(), dept: $('#tdp').value.trim(), dist: $('#tdi').value.trim(), val: v, days: num('#tdy') || 10, cat: $('#tcat').value, level: $('#tlv').value, state: $('#tst').value.trim(), cls: num('#tcls') || 5, sum: $('#tsum').value.trim() }, 'Tender publish ho gaya'); }
+  if (id === 'sf') { const m = $('#sm').value.replace(/\D/g, ''); if (!/^[6-9]\d{9}$/.test(m)) return toast('Sahi 10 digit mobile daalein'); doAct('staff_add', { n: $('#sn').value.trim(), m, r: $('#sr').value.trim() }, 'Staff add ho gaya. Wo is number se admin login kar sakte hain.'); }
+  if (id === 'setf') doAct('settings', { email: $('#se').value.trim(), wa: $('#sw').value.trim(), sla: num('#ssla') || 30, price: num('#sp') || 199, slabs: [0, 1, 2, 3].map(i => num('#sl' + i) || S.set.slabs[i]) }, 'Settings save ho gayi');
 });
-render();
+setInterval(() => { if (S.me && !ov && document.visibilityState === 'visible' && !['INPUT', 'TEXTAREA', 'SELECT'].includes((document.activeElement || {}).tagName)) load(); }, 30000);
+render(); load();
 }
 </script>
 </body>

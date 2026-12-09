@@ -1,5 +1,4 @@
 node_modules/
-dist/
 .env
 .env.*
 *.keystore
@@ -13,3 +12,8 @@ android/.idea/
 android/captures/
 android/app/src/main/assets/public/
 .DS_Store
+.next/
+.env.local
+next-env.d.ts
+!.env.example
+dist/
