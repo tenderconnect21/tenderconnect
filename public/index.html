@@ -238,7 +238,9 @@ const fresh = () => ({ user: null, plan: 'free', on: { Central: false }, saved: 
 let S = fresh(), LOCAL = {};
 try { LOCAL = JSON.parse(localStorage.getItem('tc_local')) || {}; } catch (e) {}
 const save = () => { try { localStorage.setItem('tc_local', JSON.stringify({ seenN: S.seenN, mdist: S.mdist })); } catch (e) {} };
-let R = { s: 'loading', id: null }, hist = [], cat = 'All', q = '', sheet = null, sArg = null, ctx = null, otpSent = false, otpPhone = '', otpName = '', busy = false, boqTimer = null;
+let R = { s: 'loading', id: null }, hist = [], cat = 'All', q = '', sheet = null, sArg = null, ctx = null, otpSent = false, otpAt = 0, otpPhone = '', otpName = '', busy = false, boqTimer = null;
+const otpWait = () => Math.max(0, 30 - Math.floor((Date.now() - otpAt) / 1000));
+setInterval(() => { const b = document.getElementById('rsend'); if (!b) return; const w = otpWait(); b.disabled = w > 0 || busy; b.textContent = tr(w ? 'OTP dobara bhejein (' + w + ' sec)' : 'OTP dobara bhejein'); }, 1000);
 
 const status = () => S.plan === 'pro' ? 'active' : S.plan === 'trial' ? 'trial' : 'expired';
 const pro = () => status() !== 'expired';
@@ -381,7 +383,7 @@ login() {
    : `<label class="fld">Firm / contractor ka naam (naye account ke liye)<input id="ln" placeholder="Jaise: Rakesh Construction" value="${esc(otpName)}"></label>
      <label class="fld">Mobile number<input id="lm" required type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10 digit mobile" value="${esc(otpPhone)}"></label>`}
    <button class="btn" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Ruko…' : otpSent ? 'Login karein' : 'OTP bhejein'}</button>
-   ${otpSent ? `<button type="button" class="btn ghost" data-a="resend" ${busy ? 'disabled' : ''}>OTP dobara bhejein</button>` : ''}
+   ${otpSent ? `<button type="button" class="btn ghost" id="rsend" data-a="resend" ${busy || otpWait() ? 'disabled' : ''}>${otpWait() ? tr('OTP dobara bhejein (' + otpWait() + ' sec)') : 'OTP dobara bhejein'}</button>` : ''}
    <div class="note">Naya number = naya account, 7 din free trial ke saath.</div></form>`;
 },
 loading() {
@@ -768,7 +770,7 @@ document.addEventListener('click', ev => {
   else if (a === 'close') { sheet = null; render(); }
   else if (a === 'apply') { sheet = 'apply'; sArg = id; render(); }
   else if (a === 'otpback') { otpSent = false; render(); }
-  else if (a === 'resend') { busy = true; render(); http('/api/auth/send-otp', { phone: otpPhone }).then(r => toast(r.test ? 'Test mode: OTP 123456 daalein' : 'OTP dobara bheja gaya'), e => toast(e.message)).finally(() => { busy = false; render(); }); }
+  else if (a === 'resend') { if (otpWait()) return; busy = true; otpAt = Date.now(); render(); http('/api/auth/send-otp', { phone: otpPhone }).then(r => toast(r.test ? 'Test mode: OTP 123456 daalein' : 'OTP dobara bheja gaya'), e => toast(e.message)).finally(() => { busy = false; render(); }); }
   else if (a === 'lang') { setLang(k); render(); if (!S.user && R.s === 'loading') load(); }
   else if (a === 'logout') { http('/api/auth/logout', {}).catch(() => {}).finally(() => { S = fresh(); otpSent = false; hist = []; R = { s: 'login' }; render(); }); }
 });
@@ -780,7 +782,7 @@ document.addEventListener('submit', ev => {
       otpName = ($('#ln').value || '').trim(); otpPhone = $('#lm').value.replace(/\D/g, '').slice(-10);
       if (!/^[6-9]\d{9}$/.test(otpPhone)) return toast('Sahi 10 digit mobile daalein');
       busy = true; render();
-      http('/api/auth/send-otp', { phone: otpPhone }).then(r => { otpSent = true; toast(r.test ? 'Test mode: OTP 123456 daalein' : 'OTP bheja gaya'); }, e => toast(e.message)).finally(() => { busy = false; render(); const o = $('#lo'); if (o) o.focus(); });
+      http('/api/auth/send-otp', { phone: otpPhone }).then(r => { otpSent = true; otpAt = Date.now(); toast(r.test ? 'Test mode: OTP 123456 daalein' : 'OTP bheja gaya'); }, e => toast(e.message)).finally(() => { busy = false; render(); const o = $('#lo'); if (o) o.focus(); });
     } else {
       const otp = $('#lo').value.replace(/\D/g, ''); if (otp.length < 4) return toast('OTP daalein');
       busy = true; render();
@@ -805,6 +807,7 @@ document.addEventListener('submit', ev => {
 });
 document.addEventListener('input', ev => {
   const el = ev.target;
+  if (el.id === 'lo' && el.value.replace(/\D/g, '').length === 6 && !busy) $('#lf').requestSubmit();
   if (el.id === 'q') { q = el.value; $('#list').innerHTML = listHTML(); trDOM($('#list')); }
   if (el.id === 'bpct') { S.boq[R.id].pct = parseFloat(el.value) || 0; boqUpdate(); }
   if (el.dataset.boq !== undefined) { S.boq[R.id].cost[+el.dataset.boq] = parseFloat(el.value) || 0; boqUpdate(); }

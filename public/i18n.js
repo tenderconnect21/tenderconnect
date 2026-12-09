@@ -620,4 +620,5 @@ window.TC_I18N = [
 ['JHARKHAND', 'JHARKHAND', 'झारखंड'],
 ['UTTAR PRADESH', 'UTTAR PRADESH', 'उत्तर प्रदेश'],
 ['{}-{} din me, video verification ke saath · {}', 'In {}–{} days, with video verification · {}', '{}-{} दिन में, वीडियो सत्यापन के साथ · {}'],
+  ['OTP dobara bhejein ({} sec)', 'Resend OTP ({} sec)', 'OTP दोबारा भेजें ({} सेकंड)']
 ];
