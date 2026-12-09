@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+.env.*
+*.keystore
+*.jks
+android/app/release/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/captures/
+android/app/src/main/assets/public/
+.DS_Store

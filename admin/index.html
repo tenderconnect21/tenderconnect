@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tender-Connect Admin</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* VOICE: calm back-office tool for a filing & support team, Hinglish labels
+   IDEA: a work queue: what needs action now sits on top, everything else one click away
+   PICTURE: the live action queue + KPI strip on the dashboard
+   COLOUR and TYPE: govt navy sidebar, saffron accent for "needs action", white work surface; Space Grotesk numbers, Inter text
+   LAYOUT: left sidebar + main column; sidebar turns into a top scroller on phones */
+:root{color-scheme:light dark;--bg:light-dark(#F4F6FB,#0E1424);--card:light-dark(#fff,#161E33);--ink:light-dark(#0F172A,#E5E9F2);--mut:light-dark(#475569,#9AA6BF);--line:light-dark(#E2E8F0,#26304A);--soft:light-dark(#F8FAFC,#1B2440);--nav:#13235B;--acc:#F97316;--blue:light-dark(#1D4ED8,#6E95FF)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100dvh}
+.side{background:var(--nav);color:#fff;padding:18px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100dvh;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px}.logo{width:34px;height:34px;border-radius:10px;background:var(--acc);color:var(--nav);font:700 15px 'Space Grotesk',sans-serif;display:grid;place-items:center;flex:none}
+.brand b{font:700 17px 'Space Grotesk',sans-serif}.brand span{display:block;font-size:11px;color:#C7D2FE}
+.nv{display:flex;align-items:center;gap:10px;height:42px;padding:0 10px;border-radius:10px;border:0;background:none;color:#C7D2FE;font-weight:600;font-size:14px;text-align:left;width:100%}
+.nv:hover{background:rgba(255,255,255,.08);color:#fff}.nv.on{background:rgba(255,255,255,.14);color:#fff}
+.nv .c{margin-left:auto;background:var(--acc);color:var(--nav);font-size:11px;font-weight:700;border-radius:9px;padding:1px 7px}
+main{padding:20px clamp(14px,3vw,32px) 40px;display:flex;flex-direction:column;gap:16px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top h1{font:700 clamp(22px,3vw,28px)/1.15 'Space Grotesk',sans-serif;margin:0;flex:1;min-width:200px}
+h2{font:700 17px/1.3 'Space Grotesk',sans-serif;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.kpi .k{font-size:12px;color:var(--mut);font-weight:600}.kpi .n{font:700 28px/1.1 'Space Grotesk',sans-serif;margin-top:6px;white-space:nowrap}
+.kpi.alert{border-color:#FDBA74;background:light-dark(#FFF7ED,#2A1E14)}
+.btn{min-height:42px;border-radius:10px;border:0;background:var(--blue);color:#fff;font-weight:700;font-size:14px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;white-space:nowrap}
+.btn.o{background:var(--acc);color:#13235B}.btn.g{background:transparent;color:var(--blue);border:1.5px solid var(--blue)}.btn.gr{background:#047857}.btn.r{background:#B91C1C}.btn.wa{background:#15803D}.btn.sm{min-height:34px;font-size:13px;padding:0 10px;border-radius:8px}
+.bdg{font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;display:inline-block;white-space:nowrap}
+.b-new{background:#FFEDD5;color:#9A3412}.b-hot{background:#B91C1C;color:#fff}.b-ok{background:#D1FAE5;color:#065F46}.b-info{background:#DBEAFE;color:#1E40AF}.b-gray{background:#E2E8F0;color:#334155}.b-yel{background:#FEF9C3;color:#854D0E}.b-pur{background:#EDE9FE;color:#5B21B6}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl th{font-size:12px;color:var(--mut);text-align:left;font-weight:600;padding:8px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}.tbl tr.ck{cursor:pointer}.tbl tr.ck:hover td{background:var(--soft)}.n{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.sub{font-size:13px;color:var(--mut)}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut);font-weight:600}
+.fld input,.fld select,.fld textarea{min-height:42px;border-radius:10px;border:1px solid var(--line);padding:0 10px;font-size:16px;background:var(--card);color:var(--ink);font-weight:400;width:100%}
+.fld textarea{min-height:76px;padding:8px 10px;resize:vertical}
+.row{display:flex;align-items:center;gap:10px}.wr{flex-wrap:wrap}.sp{justify-content:space-between}.col{display:flex;flex-direction:column;gap:10px}
+.tabs{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tab{border:0;background:none;padding:10px 12px;font-weight:600;font-size:14px;color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap}.tab.on{color:var(--ink);border-color:var(--acc)}
+.q{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}.q:last-child{border-bottom:0}
+.dot{width:10px;height:10px;border-radius:5px;flex:none;margin-top:6px}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--blue)}
+.ov{position:fixed;inset:0;background:rgba(15,23,42,.55);display:grid;place-items:center;padding:16px;z-index:20}
+.ov>div{background:var(--card);border-radius:16px;padding:20px;width:min(560px,100%);max-height:90dvh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.toast{position:fixed;right:20px;bottom:20px;background:#0F172A;color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;font-weight:600;z-index:30;max-width:min(420px,90vw);box-shadow:0 10px 30px rgba(0,0,0,.3);animation:tin .25s ease}
+@keyframes tin{from{transform:translateY(12px);opacity:0}}
+.bell{position:relative}.bell .c{position:absolute;top:-6px;right:-6px;background:#B91C1C;color:#fff;font-size:11px;font-weight:700;border-radius:9px;padding:1px 6px}
+.drop{position:absolute;right:0;top:48px;width:min(380px,92vw);z-index:15;padding:6px 14px}
+.srch{min-height:42px;border-radius:10px;border:1px solid var(--line);padding:0 12px;font-size:16px;background:var(--card);color:var(--ink);width:min(280px,100%)}
+.tl{border-left:2px solid var(--line);margin-left:6px;padding-left:14px;display:flex;flex-direction:column;gap:10px}
+.tl div{position:relative;font-size:14px}.tl div::before{content:"";position:absolute;left:-20px;top:6px;width:10px;height:10px;border-radius:5px;background:var(--blue)}
+.note{font-size:12px;color:var(--mut)}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.side{position:sticky;top:0;height:auto;flex-direction:row;overflow-x:auto;padding:10px;z-index:10}.brand{padding:0 6px 0 0}.brand span{display:none}.nv{width:auto;flex:none;white-space:nowrap}}
+@media(max-width:600px){.tbl{font-size:13px}.hide-s{display:none}}
+</style>
+<div class="wrap"><nav class="side" id="side" aria-label="Admin sections"></nav><main id="main"></main></div>
+<div id="layer"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rs = n => '₹' + Math.round(Number(n)).toLocaleString('en-IN');
+const dObj = d => { const x = new Date(); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() + d); return x; };
+const isoIn = d => { const x = dObj(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+const daysTo = iso => { if (!iso) return null; const [y, m, d] = iso.split('-').map(Number); return Math.round((new Date(y, m - 1, d) - dObj(0)) / 864e5); };
+const fd = iso => iso ? iso.split('-').reverse().join('-') : '';
+const dt = d => dObj(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+const ago = at => { const m = Math.floor((Date.now() - at) / 60000); return m < 1 ? 'abhi' : m < 60 ? m + ' min pehle' : m < 1440 ? Math.floor(m / 60) + ' ghante pehle' : Math.floor(m / 1440) + ' din pehle'; };
+const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB';
+const MIN = 60000, DAY = 864e5;
+const APPST = ['Request aayi', 'Team ne contact kiya', 'Documents mil gaye', 'Filing fee paid', 'Bid submit ho gayi', 'Result aaya'];
+const ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
+
+function seed() {
+  const now = Date.now();
+  const C = [['Rakesh Construction', 'Rakesh Kumar', '9876543210', 'Patna', 4, 1873462, 'pro', 18], ['Maa Durga Builders', 'Sunita Devi', '9934215876', 'Gaya', 3, 4281937, 'pro', 6],
+    ['Shiv Shakti Infra', 'Manoj Singh', '9708123459', 'Nalanda', 2, 9374518, 'trial', 2], ['Anand Electricals', 'Anand Prakash', '9431876520', 'Patna', 4, 1294783, 'free', 0],
+    ['Kumar & Sons Suppliers', 'Vikash Kumar', '9801345672', 'Muzaffarpur', 5, 846219, 'trial', 5], ['Jai Hind Enterprises', 'Ramesh Yadav', '9572846130', 'Bhojpur', 5, 612847, 'free', 0],
+    ['Sai Ram Constructions', 'Deepak Mahto', '9123874650', 'Ranchi', 3, 3617294, 'pro', 23], ['Nirmal Traders', 'Nirmal Gupta', '9835126748', 'Patna', 5, 1027463, 'pro', 11]]
+    .map((r, i) => ({ id: i + 1, name: r[0], owner: r[1], mobile: r[2], dist: r[3], cls: r[4], to: r[5], plan: r[6], days: r[7], joined: now - (40 + i * 11) * DAY }));
+  const TN = [['PCC Road & Drain, Ward No. 14', 'Patna Municipal Corporation', 'Patna', 4873219, 97465, 12], ['Anganwadi Kendra buildings (8 units)', 'ICDS Directorate, Gaya', 'Gaya', 3782415, 75648, 9],
+    ['Har Ghar Nal Jal pipeline extension', 'PHED Division Nalanda', 'Nalanda', 6129847, 122597, 15], ['Electrical AMC, KV Danapur', 'CPWD Patna Division', 'Patna', 2341806, 46836, 3],
+    ['Hostel furniture supply', 'JNV Muzaffarpur', 'Muzaffarpur', 1468392, 29368, 8], ['Govt school renovation', 'Building Construction Dept, Ranchi', 'Ranchi', 2756193, 55124, 11],
+    ['LED street lights supply', 'Nagar Parishad Bodhgaya', 'Gaya', 892374, 17847, 6], ['Panchayat Sarkar Bhawan', 'Rural Works Dept, Bihar Sharif', 'Nalanda', 9812637, 196253, 21]];
+  const tenders = TN.map((t, i) => ({ id: i + 1, title: t[0], dept: t[1], dist: t[2], val: t[3], emd: t[4], days: t[5], st: i === 7 ? 'review' : 'live', src: ['eProc Bihar', 'CPPP', 'GeM'][i % 3] }));
+  tenders.push({ id: 9, title: 'Drain desilting before monsoon', dept: 'Gaya Municipal Corporation', dist: 'Gaya', val: 1238547, emd: 24771, days: 2, st: 'review', src: 'eProc Bihar' });
+  const fee = v => v < 1e6 ? 1499 : v < 5e6 ? 2899 : v < 1e7 ? 4999 : 8499;
+  const A = [[1, 1, 0, '', 7], [2, 2, 1, 'Ritika', 190], [3, 3, 2, 'Amit', 1500], [7, 6, 3, 'Pooja', 2900], [8, 5, 4, 'Amit', 5100], [5, 7, 0, '', 48], [2, 8, 5, 'Ritika', 21000]];
+  const apps = A.map(([c, t, st, staff, mins], i) => { const tn = tenders[t - 1];
+    return { no: 5101 + i, c, t, st, staff, at: now - mins * MIN, fee: fee(tn.val), paid: st >= 3, result: st === 5 ? 'won' : null, when: ['Abhi turant', 'Aaj shaam 5-7 baje', 'Kal subah 10-12 baje'][i % 3],
+      miss: st < 2 ? ['CA turnover certificate'] : [], req: st === 1 ? [{ n: 'Last 3 saal ka ITR', done: false }] : [], log: [{ at: now - mins * MIN, x: 'Apply request bheji', by: 'c' }] }; });
+  const DK = [['gst', 'GST registration'], ['pan', 'PAN'], ['reg', 'PWD registration'], ['dsc', 'Class-3 DSC'], ['itr', 'ITR (last 3 years)'], ['to', 'CA turnover certificate']];
+  const docs = []; let did = 1;
+  C.forEach(c => DK.forEach(([k, n], j) => { const h = (c.id * 7 + j * 3) % 11;
+    const st = h === 0 ? 'none' : h === 1 || h === 5 ? 'pending' : h === 2 ? 'rejected' : 'locked';
+    docs.push({ id: did++, c: c.id, k, n, st, by: h % 2 ? 'team' : 'client', note: st === 'rejected' ? 'Photo dhundhli hai' : '', at: now - (h * 97 + c.id * 13) * MIN,
+      e: k === 'dsc' ? isoIn(14 + c.id * 31 - 60) : k === 'reg' ? isoIn(120 + c.id * 17) : k === 'to' ? isoIn(c.id * 23 - 30) : '', file: st === 'none' ? null : { name: n.replace(/[^A-Za-z0-9]+/g, '_') + '.pdf', size: 151847 + h * 40213 } }); }));
+  const bills = [], rcpts = [];
+  const B = [[1, -24, 'Class-3 DSC banwaya (2 saal)', 1349], [1, -9, 'Tender filing fee: Electrical AMC KV Danapur', 2457], [2, -31, 'Contractor registration (RWD)', 6355], [2, -12, 'Tender filing fee: Anganwadi buildings', 2457],
+    [3, -18, 'CA turnover certificate', 1016], [7, -40, 'Class upgrade file (IV se III)', 8474], [7, -6, 'Tender filing fee: Govt school renovation', 2457], [8, -15, 'GST return filing (3 mahine)', 2031], [5, -3, 'Class-3 DSC banwaya', 1143]];
+  B.forEach(([c, d, desc, tx], i) => bills.push({ no: 'TC/26-27/' + String(41 + i).padStart(3, '0'), c, d: isoIn(d), desc, tx, gst: Math.round(tx * .18) }));
+  [[1, -20, 1000, 'UPI'], [2, -28, 7499, 'Bank transfer'], [2, -10, 2899, 'UPI'], [7, -35, 6000, 'Cheque'], [7, -5, 2899, 'UPI'], [8, -14, 2397, 'Cash'], [3, -16, 1199, 'UPI']]
+    .forEach(([c, d, amt, mode], i) => rcpts.push({ no: 'RC-' + (187 + i), c, d: isoIn(d), amt, mode, ref: '' }));
+  const tix = [[4, 'JV me bhar sakte hain kya? NIT me clear nahi hai.', 22, null], [6, 'Class-V registration kaise milega?', 95, null], [1, 'EMD online jama hoga ya FDR?', 300, 'Online jama hoga, NIT clause 5.1. Hum guide kar denge.'], [5, 'DSC renew karwana hai', 41, null]]
+    .map(([c, q, m, reply], i) => ({ no: 3047 + i, c, q, at: now - m * MIN, reply }));
+  return { clients: C, tenders, apps, docs, bills, rcpts, tix, mails: [], leadSt: { 4: 'New', 6: 'Contacted' }, seenAt: 0,
+    staff: [{ n: 'Ritika', r: 'Support + filing' }, { n: 'Amit', r: 'Bid filing' }, { n: 'Pooja', r: 'Documents + accounts' }],
+    set: { email: '', wa: '', sla: 30, slabs: [1499, 2899, 4999, 8499], price: 199 } };
+}
+let S;
+try { S = JSON.parse(localStorage.getItem('tc_admin1')) || seed(); } catch (e) { S = seed(); }
+const save = () => { try { localStorage.setItem('tc_admin1', JSON.stringify(S)); } catch (e) {} };
+let V = { v: 'dash' }, hist = [], ov = null, f = { st: 'all', staff: 'all', q: '' }, bellOpen = false;
+
+const cl = id => S.clients.find(c => c.id === id);
+const tn = id => S.tenders.find(t => t.id === id);
+const btot = b => b.tx + b.gst;
+const due = c => S.bills.filter(b => b.c === c).reduce((x, b) => x + btot(b), 0) - S.rcpts.filter(r => r.c === c).reduce((x, r) => x + r.amt, 0);
+const late = a => a.st === 0 && (Date.now() - a.at) / MIN > S.set.sla;
+const ffee = v => v < 1e6 ? S.set.slabs[0] : v < 5e6 ? S.set.slabs[1] : v < 1e7 ? S.set.slabs[2] : S.set.slabs[3];
+const logA = (a, x, by = 't') => a.log.push({ at: Date.now(), x, by });
+const dstat = d => { if (d.st === 'none') return ['Upload nahi hua', 'b-gray']; if (d.st === 'pending') return ['Review pending', 'b-yel']; if (d.st === 'rejected') return ['Reject: ' + (d.note || ''), 'b-hot'];
+  const x = daysTo(d.e); return x === null ? ['Verified & locked', 'b-ok'] : x < 0 ? ['Locked · expired', 'b-hot'] : x <= 30 ? ['Locked · ' + x + ' din me expire', 'b-new'] : ['Locked · till ' + fd(d.e), 'b-ok']; };
+const stBdg = a => late(a) ? `<span class="bdg b-hot">SLA overdue · ${ago(a.at)}</span>` : a.st === 0 ? `<span class="bdg b-new">NEW · ${ago(a.at)}</span>` : a.st === 5 ? `<span class="bdg ${a.result === 'won' ? 'b-ok' : 'b-gray'}">${a.result === 'won' ? 'Jeete' : 'Nahi mila'}</span>` : `<span class="bdg b-info">${APPST[a.st]}</span>`;
+const planB = c => c.plan === 'pro' ? `<span class="bdg b-ok">Pro · renew ${dt(c.days)}</span>` : c.plan === 'trial' ? `<span class="bdg ${c.days <= 2 ? 'b-hot' : 'b-new'}">Trial · ${c.days} din</span>` : '<span class="bdg b-gray">Free</span>';
+const alerts = () => { const n = [];
+  S.apps.filter(a => a.st === 0).forEach(a => n.push({ at: a.at, t: `Nayi apply request: ${cl(a.c).name}`, s: tn(a.t).title, go: { v: 'app', id: a.no }, c: late(a) ? '#B91C1C' : '#F97316' }));
+  S.docs.filter(d => d.st === 'pending').forEach(d => n.push({ at: d.at, t: `Document review: ${d.n}`, s: cl(d.c).name, go: { v: 'client', id: d.c, tab: 'docs' }, c: '#CA8A04' }));
+  S.tix.filter(k => !k.reply).forEach(k => n.push({ at: k.at, t: `Support sawaal #${k.no}`, s: cl(k.c).name + ': ' + k.q, go: { v: 'support' }, c: '#1D4ED8' }));
+  return n.sort((a, b) => b.at - a.at); };
+const NAV = [['dash', 'Dashboard'], ['apps', 'Applications'], ['clients', 'Clients'], ['docs', 'Document review'], ['hisab', 'Hisab / Dues'], ['support', 'Support'], ['leads', 'Leads'], ['subs', 'Subscriptions'], ['tenders', 'Tenders'], ['team', 'Team'], ['settings', 'Settings']];
+const cnt = k => k === 'apps' ? S.apps.filter(a => a.st === 0).length : k === 'docs' ? S.docs.filter(d => d.st === 'pending').length : k === 'support' ? S.tix.filter(t => !t.reply).length : k === 'tenders' ? S.tenders.filter(t => t.st === 'review').length : 0;
+
+function go(v) { hist.push(V); V = v; bellOpen = false; render(); window.scrollTo(0, 0); }
+function toast(m) { const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
+const back = (l = 'Wapas') => `<button class="btn g sm" data-a="back">← ${l}</button>`;
+const top = (title, extra = '') => { const n = alerts(), nn = n.filter(x => x.at > S.seenAt).length;
+  return `<div class="top"><h1>${title}</h1>${extra}<button class="btn o sm" data-a="sim">Demo: nayi apply request</button>
+  <div class="bell"><button class="btn g sm" data-a="bell" aria-label="Notifications" aria-expanded="${bellOpen}">Alerts${nn ? `<span class="c">${nn}</span>` : ''}</button>
+  ${bellOpen ? `<div class="card drop">${n.slice(0, 8).map(x => `<div class="q" style="cursor:pointer" data-a="goto" data-g='${esc(JSON.stringify(x.go))}'><span class="dot" style="background:${x.c}"></span><div><b style="font-size:14px">${esc(x.t)}</b><div class="sub">${esc(x.s)}</div><div class="note">${ago(x.at)}</div></div></div>`).join('') || '<div class="sub" style="padding:12px 0">Koi alert nahi</div>'}</div>` : ''}</div></div>`; };
+
+const appRow = a => { const c = cl(a.c), t = tn(a.t); return `<tr class="ck" data-a="goto" data-g='${esc(JSON.stringify({ v: 'app', id: a.no }))}'><td><b>APP-${a.no}</b><div class="note">${ago(a.at)}</div></td><td><b>${esc(c.name)}</b><div class="sub">${esc(c.dist)}</div></td><td class="hide-s">${esc(t.title)}<div class="sub">Last date ${dt(t.days)} · ${rs(t.val)}</div></td><td>${stBdg(a)}</td><td class="hide-s">${esc(a.staff || '—')}</td></tr>`; };
+const appTbl = L => `<div class="scroll"><table class="tbl"><tr><th>App</th><th>Contractor</th><th class="hide-s">Tender</th><th>Status</th><th class="hide-s">Staff</th></tr>${L.map(appRow).join('')}</table></div>`;
+const ledgerTbl = c => { let bal = 0; const R = [...S.bills.filter(b => b.c === c).map(b => ({ d: b.d, x: b.no + ' · ' + b.desc, dr: btot(b), cr: 0, b: S.bills.indexOf(b) })), ...S.rcpts.filter(r => r.c === c).map(r => ({ d: r.d, x: r.no + ' · Payment (' + r.mode + ')' + (r.ref ? ' ' + r.ref : ''), dr: 0, cr: r.amt }))]
+  .sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : b.dr - a.dr);
+  return `<div class="scroll"><table class="tbl"><tr><th>Date</th><th>Vivaran</th><th class="n">Debit</th><th class="n">Credit</th><th class="n">Balance</th></tr>${R.map(r => (bal += r.dr - r.cr, `<tr><td style="white-space:nowrap">${fd(r.d)}</td><td>${r.b !== undefined ? `<button class="btn g sm" style="min-height:28px;padding:0 6px;margin-right:6px" data-a="inv" data-id="${r.b}">Bill</button>` : ''}${esc(r.x)}</td><td class="n">${r.dr ? rs(r.dr) : ''}</td><td class="n" style="color:#047857">${r.cr ? rs(r.cr) : ''}</td><td class="n"><b>${rs(bal)}</b></td></tr>`)).join('') || '<tr><td colspan="5" class="sub">Koi entry nahi</td></tr>'}</table></div>`; };
+
+const VIEWS = {
+dash() {
+  const nA = S.apps.filter(a => a.st === 0), lt = S.apps.filter(late), pd = S.docs.filter(d => d.st === 'pending').length, tdue = S.clients.reduce((x, c) => x + Math.max(0, due(c.id)), 0);
+  const mfee = S.rcpts.filter(r => daysTo(r.d) >= -30).reduce((x, r) => x + r.amt, 0), pro = S.clients.filter(c => c.plan === 'pro').length;
+  const pipe = APPST.map((s, i) => [s, S.apps.filter(a => a.st === i).length]), mx = Math.max(1, ...pipe.map(p => p[1]));
+  const dl = S.apps.filter(a => a.st > 0 && a.st < 4).map(a => ({ a, t: tn(a.t) })).sort((x, y) => x.t.days - y.t.days);
+  return top('Aaj kya karna hai') + `
+  <div class="grid g4">${[['Nayi apply requests', nA.length, nA.length], ['SLA overdue (' + S.set.sla + ' min)', lt.length, lt.length], ['Documents review', pd, pd], ['Total due (clients)', rs(tdue), 0], ['30 din ki collection', rs(mfee), 0], ['Pro subscribers', pro + ' · ' + rs(pro * S.set.price) + '/m', 0]]
+    .map(([k, v, al]) => `<div class="card kpi ${al ? 'alert' : ''}"><div class="k">${k}</div><div class="n">${v}</div></div>`).join('')}</div>
+  <div class="grid g2"><div class="card"><div class="row sp"><h2>Action queue</h2><span class="sub">Sabse purana upar</span></div>${alerts().reverse().slice(0, 8).map(x => `<div class="q" style="cursor:pointer" data-a="goto" data-g='${esc(JSON.stringify(x.go))}'><span class="dot" style="background:${x.c}"></span><div style="flex:1"><b style="font-size:14px">${esc(x.t)}</b><div class="sub">${esc(x.s)}</div></div><span class="note" style="white-space:nowrap">${ago(x.at)}</span></div>`).join('') || '<div class="sub">Sab kaam ho gaya.</div>'}</div>
+   <div class="col"><div class="card"><h2 style="margin-bottom:10px">Application pipeline</h2>${pipe.map(([s, n]) => `<div style="margin-bottom:8px"><div class="row sp sub"><span>${s}</span><b style="color:var(--ink)">${n}</b></div><div class="bar"><i style="width:${n / mx * 100}%"></i></div></div>`).join('')}</div>
+    <div class="card"><h2 style="margin-bottom:6px">Bid deadlines (chal rahi applications)</h2>${dl.map(({ a, t }) => `<div class="q" style="cursor:pointer;padding:8px 0" data-a="goto" data-g='${esc(JSON.stringify({ v: 'app', id: a.no }))}'><span class="bdg ${t.days <= 3 ? 'b-hot' : 'b-new'}">${t.days} din</span><div><b style="font-size:14px">${esc(cl(a.c).name)}</b><div class="sub">${esc(t.title)} · ${esc(a.staff || 'unassigned')}</div></div></div>`).join('') || '<div class="sub">Koi nahi</div>'}</div></div></div>`;
+},
+apps() {
+  let L = S.apps.slice().reverse().filter(a => (f.st === 'all' || (f.st === 'late' ? late(a) : a.st === +f.st)) && (f.staff === 'all' || a.staff === f.staff) && (!f.q || (cl(a.c).name + tn(a.t).title + a.no).toLowerCase().includes(f.q.toLowerCase())));
+  return top('Applications') + `<div class="card row wr" style="gap:10px"><input class="srch" id="fq" aria-label="Search applications" placeholder="Contractor, tender, APP no." value="${esc(f.q)}">
+   <label class="fld" style="min-width:170px">Status<select id="fst"><option value="all">Sab</option><option value="late" ${f.st === 'late' ? 'selected' : ''}>SLA overdue</option>${APPST.map((s, i) => `<option value="${i}" ${f.st === String(i) ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+   <label class="fld" style="min-width:140px">Staff<select id="fsf"><option value="all">Sab</option>${S.staff.map(s => `<option ${f.staff === s.n ? 'selected' : ''}>${esc(s.n)}</option>`).join('')}<option value="" ${f.staff === '' ? 'selected' : ''}>Unassigned</option></select></label></div>
+  <div class="card">${L.length ? appTbl(L) : '<div class="sub">Is filter me koi application nahi.</div>'}</div>`;
+},
+app() {
+  const a = S.apps.find(x => x.no === V.id), c = cl(a.c), t = tn(a.t), msg = encodeURIComponent(`Namaste ${c.owner} ji, Tender-Connect team se. Aapne "${t.title}" ke liye apply kiya hai.`);
+  return top('APP-' + a.no, back()) + `<div class="grid g2"><div class="col">
+   <div class="card"><div class="row sp wr">${stBdg(a)}<span class="sub">Call time: ${esc(a.when)}</span></div>
+    <h2 style="margin-top:10px"><button class="btn g sm" style="float:right" data-a="goto" data-g='${esc(JSON.stringify({ v: 'client', id: c.id }))}'>Profile</button>${esc(c.name)}</h2><div class="sub">${esc(c.owner)} · +91 ${esc(c.mobile)} · ${esc(c.dist)} · Class-${ROM[c.cls]} · ${planB(c)}</div>
+    <div class="row wr" style="margin-top:12px"><a class="btn wa sm" href="https://wa.me/91${esc(c.mobile)}?text=${msg}" target="_blank" rel="noopener">WhatsApp</a><span class="btn g sm">Call +91 ${esc(c.mobile)}</span></div></div>
+   <div class="card"><h2>${esc(t.title)}</h2><div class="sub">${esc(t.dept)} · ${esc(t.dist)}</div>
+    <div class="grid g4" style="margin-top:10px">${[['Value', rs(t.val)], ['EMD', rs(t.emd)], ['Last date', dt(t.days) + ' (' + t.days + ' din)'], ['Filing fee', rs(a.fee) + (a.paid ? ' · Paid' : ' · Pending')]].map(([k, v]) => `<div><div class="note">${k}</div><b>${v}</b></div>`).join('')}</div>
+    <div style="margin-top:10px;font-size:14px;font-weight:600;color:${a.miss.length ? '#B45309' : '#047857'}">${a.miss.length ? 'Missing documents: ' + a.miss.map(esc).join(', ') : 'Saare documents verified & locked'}</div></div>
+   <div class="card col"><h2>Kaam aage badhayein</h2><div class="row wr" style="gap:10px"><label class="fld" style="flex:1;min-width:160px">Status<select data-ast="${a.no}">${APPST.map((s, i) => `<option value="${i}" ${i === a.st ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+    <label class="fld" style="flex:1;min-width:140px">Assign<select data-asf="${a.no}"><option value="">Kisi ko nahi</option>${S.staff.map(s => `<option ${s.n === a.staff ? 'selected' : ''}>${esc(s.n)}</option>`).join('')}</select></label></div>
+    <label class="fld">Contractor ko message / document maangein<input id="amsg" placeholder="Jaise: Last 3 saal ka ITR bhejein"></label>
+    <div class="row wr"><button class="btn sm" data-a="amsg" data-id="${a.no}">Message bhejein</button><button class="btn g sm" data-a="areq" data-id="${a.no}">Document maangein</button>${!a.paid ? `<button class="btn o sm" data-a="abill" data-id="${a.no}">Filing fee ka bill banayein</button>` : ''}</div>
+    ${a.st === 4 && !a.result ? `<div class="row wr"><button class="btn gr sm" data-a="ares" data-k="won" data-id="${a.no}">Result: L1 aaye (jeete)</button><button class="btn sm" style="background:#64748B" data-a="ares" data-k="lost" data-id="${a.no}">Result: Nahi mila</button></div>` : ''}</div></div>
+   <div class="col">${a.req.length ? `<div class="card"><h2 style="margin-bottom:6px">Maange gaye documents</h2>${a.req.map(r => `<div class="q" style="padding:8px 0"><span class="bdg ${r.done ? 'b-ok' : 'b-yel'}">${r.done ? 'Aa gaya' : 'Baaki'}</span><span>${esc(r.n)}</span></div>`).join('')}</div>` : ''}
+    <div class="card"><h2 style="margin-bottom:10px">Timeline</h2><div class="tl">${a.log.slice().reverse().map(l => `<div><span class="note">${l.by === 't' ? 'Team' : 'Contractor'} · ${ago(l.at)}</span><br>${esc(l.x)}</div>`).join('')}</div></div></div></div>`;
+},
+clients() {
+  const L = S.clients.filter(c => !f.q || (c.name + c.owner + c.mobile + c.dist).toLowerCase().includes(f.q.toLowerCase()));
+  return top('Clients', `<input class="srch" id="fq" aria-label="Search clients" placeholder="Naam, mobile, district" value="${esc(f.q)}">`) + `<div class="card"><div class="scroll"><table class="tbl"><tr><th>Client</th><th class="hide-s">District</th><th>Plan</th><th class="n">Due</th><th class="hide-s">Docs</th></tr>
+  ${L.map(c => { const d = due(c.id), pd = S.docs.filter(x => x.c === c.id && x.st === 'pending').length; return `<tr class="ck" data-a="goto" data-g='${esc(JSON.stringify({ v: 'client', id: c.id }))}'><td><b>${esc(c.name)}</b><div class="sub">${esc(c.owner)} · ${esc(c.mobile)}</div></td><td class="hide-s">${esc(c.dist)}</td><td>${planB(c)}</td><td class="n" style="color:${d > 0 ? '#B91C1C' : 'inherit'};font-weight:700">${rs(Math.max(0, d))}</td><td class="hide-s">${pd ? `<span class="bdg b-yel">${pd} review</span>` : '<span class="sub">—</span>'}</td></tr>`; }).join('')}</table></div></div>`;
+},
+client() {
+  const c = cl(V.id), tab = V.tab || 'docs', d = due(c.id);
+  const T = [['docs', 'Documents'], ['hisab', 'Hisab'], ['apps', 'Applications'], ['info', 'Profile']];
+  let body = '';
+  if (tab === 'docs') { const D = S.docs.filter(x => x.c === c.id);
+    body = `<div class="card"><div class="scroll"><table class="tbl"><tr><th>Document</th><th>Status</th><th class="hide-s">Upload</th><th></th></tr>${D.map(x => { const [s, b] = dstat(x); return `<tr><td><b>${esc(x.n)}</b>${x.file ? `<div class="note">${esc(x.file.name)} · ${kb(x.file.size)}</div>` : ''}</td><td><span class="bdg ${b}" style="white-space:normal">${esc(s)}</span></td><td class="hide-s sub">${x.file ? (x.by === 'team' ? 'Team' : 'Client') + ' · ' + ago(x.at) : '—'}</td>
+     <td><div class="row wr" style="gap:6px;justify-content:flex-end">${x.file ? `<button class="btn g sm" data-a="dview" data-id="${x.id}">View</button>` : ''}${x.st === 'pending' ? `<button class="btn gr sm" data-a="dlock" data-id="${x.id}">Verify &amp; lock</button><button class="btn r sm" data-a="drej" data-id="${x.id}">Reject</button>` : ''}${x.st === 'locked' ? `<button class="btn g sm" data-a="dunlock" data-id="${x.id}">Unlock</button>` : ''}</div></td></tr>`; }).join('')}</table></div></div>
+     <form class="card col" id="duf"><h2>Client ke profile me document save karein</h2><div class="sub" style="margin-top:-6px">Team ka upload seedha verify &amp; lock hota hai. Client sirf dekh sakega.</div>
+      <div class="grid g4"><label class="fld">Document<select id="duk">${[['gst', 'GST registration'], ['pan', 'PAN'], ['reg', 'PWD registration'], ['dsc', 'Class-3 DSC'], ['itr', 'ITR (last 3 years)'], ['to', 'CA turnover certificate'], ['exp', 'Work completion certificate'], ['elic', 'Electrical licence'], ['oth', 'Other']].map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
+      <label class="fld">Expiry (agar ho)<input id="due" type="date"></label><label class="fld">File<input id="dufile" type="file" accept="image/*,.pdf" required style="padding-top:8px"></label></div><button class="btn" type="submit" style="align-self:flex-start">Save &amp; lock karein</button></form>`; }
+  if (tab === 'hisab') { const billed = S.bills.filter(b => b.c === c.id).reduce((x, b) => x + btot(b), 0), paid = S.rcpts.filter(r => r.c === c.id).reduce((x, r) => x + r.amt, 0);
+    body = `<div class="grid g4">${[['Kul bill', rs(billed)], ['Received', rs(paid)], ['Due', rs(d)]].map(([k, v], i) => `<div class="card kpi ${i === 2 && d > 0 ? 'alert' : ''}"><div class="k">${k}</div><div class="n">${v}</div></div>`).join('')}</div>
+     ${d > 0 ? `<div class="row wr"><button class="btn o sm" data-a="remind" data-id="${c.id}">Due reminder bhejein (app + WhatsApp)</button><a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/91${esc(c.mobile)}?text=${encodeURIComponent(`Namaste ${c.owner} ji, aapke Tender-Connect account me ${rs(d)} due hai. App ke Hisab section me bills dekh sakte hain.`)}">WhatsApp reminder</a></div>` : ''}
+     <div class="grid g2"><form class="card col" id="bf"><h2>Naya bill (kaam / fees)</h2>
+       <label class="fld">Kaam<select id="bd">${['Tender filing fee', 'Class-3 DSC', 'Online bid filing', 'Contractor registration', 'Class upgrade', 'CA turnover certificate', 'GST / ITR filing', 'EMD / BG arrangement', 'Other'].map(x => `<option>${x}</option>`).join('')}</select></label>
+       <label class="fld">Detail (optional)<input id="bdx" placeholder="Jaise: PCC Road Ward 14 tender"></label><label class="fld">Amount, GST se pehle (₹)<input id="ba" required inputmode="numeric" placeholder="Jaise 2457"></label>
+       <label class="row" style="font-size:14px"><input id="bg" type="checkbox" checked style="width:20px;height:20px"> GST 18% (CGST 9% + SGST 9%)</label><button class="btn" type="submit">Bill banayein</button></form>
+      <form class="card col" id="rf"><h2>Payment received</h2><label class="fld">Amount (₹)<input id="ra" required inputmode="numeric" value="${d > 0 ? d : ''}"></label>
+       <label class="fld">Mode<select id="rm"><option>UPI</option><option>Cash</option><option>Bank transfer</option><option>Cheque</option></select></label><label class="fld">Reference (optional)<input id="rref" placeholder="UPI ref / cheque no."></label><button class="btn gr" type="submit">Receipt banayein</button></form></div>
+     <div class="card"><h2 style="margin-bottom:8px">Ledger</h2>${ledgerTbl(c.id)}<div class="note" style="margin-top:8px">Ye ledger aur bills client ke app me "Hisab / Ledger" me view-only dikhte hain.</div></div>`; }
+  if (tab === 'apps') { const L = S.apps.filter(a => a.c === c.id).reverse(); body = `<div class="card">${L.length ? appTbl(L) : '<div class="sub">Is client ki koi application nahi.</div>'}</div>`; }
+  if (tab === 'info') body = `<div class="card"><div class="grid g4">${[['Owner', c.owner], ['Mobile', '+91 ' + c.mobile], ['District', c.dist], ['Registration', 'Class-' + ROM[c.cls]], ['Turnover', rs(c.to)], ['Joined', ago(c.joined)]].map(([k, v]) => `<div><div class="note">${k}</div><b>${esc(v)}</b></div>`).join('')}</div>
+    <label class="fld" style="margin-top:14px">Internal note (sirf team dekhegi)<textarea id="cnote" data-cid="${c.id}" placeholder="Jaise: Road ke kaam me interest, bade tender ke liye JV chahiye">${esc(c.note || '')}</textarea></label></div>`;
+  return top(esc(c.name), back()) + `<div class="card row wr sp"><div><b>${esc(c.owner)}</b> · +91 ${esc(c.mobile)} · ${esc(c.dist)} · Class-${ROM[c.cls]}</div><div class="row wr">${planB(c)}${d > 0 ? `<span class="bdg b-hot">${rs(d)} due</span>` : ''}</div></div>
+   <div class="tabs" role="tablist">${T.map(([k, l]) => `<button class="tab ${tab === k ? 'on' : ''}" role="tab" aria-selected="${tab === k}" data-a="ctab" data-k="${k}">${l}</button>`).join('')}</div>${body}`;
+},
+docs() {
+  const P = S.docs.filter(d => d.st === 'pending').sort((a, b) => a.at - b.at);
+  return top('Document review') + `<div class="card"><div class="sub" style="margin-bottom:8px">Client ke upload kiye documents. Verify &amp; lock karne ke baad yahi documents har tender me use honge.</div>${P.length ? `<div class="scroll"><table class="tbl"><tr><th>Client</th><th>Document</th><th class="hide-s">Upload</th><th></th></tr>${P.map(d => `<tr><td><b>${esc(cl(d.c).name)}</b></td><td>${esc(d.n)}<div class="note">${d.file ? esc(d.file.name) : ''}</div></td><td class="hide-s sub">${ago(d.at)}</td><td><div class="row wr" style="gap:6px;justify-content:flex-end"><button class="btn g sm" data-a="dview" data-id="${d.id}">View</button><button class="btn gr sm" data-a="dlock" data-id="${d.id}">Verify &amp; lock</button><button class="btn r sm" data-a="drej" data-id="${d.id}">Reject</button></div></td></tr>`).join('')}</table></div>` : '<div class="sub">Sab documents review ho gaye.</div>'}</div>
+   <div class="card"><h2 style="margin-bottom:8px">Jaldi expire hone wale (30 din)</h2>${S.docs.filter(d => d.st === 'locked' && d.e && daysTo(d.e) <= 30).sort((a, b) => daysTo(a.e) - daysTo(b.e)).map(d => `<div class="q" style="padding:8px 0;cursor:pointer" data-a="goto" data-g='${esc(JSON.stringify({ v: 'client', id: d.c, tab: 'docs' }))}'><span class="bdg ${daysTo(d.e) < 0 ? 'b-hot' : 'b-new'}">${daysTo(d.e) < 0 ? 'Expired' : daysTo(d.e) + ' din'}</span><div><b style="font-size:14px">${esc(d.n)}</b><div class="sub">${esc(cl(d.c).name)} · renew service offer karein</div></div></div>`).join('') || '<div class="sub">Koi nahi</div>'}</div>`;
+},
+hisab() {
+  const L = S.clients.map(c => { const d = due(c.id), bs = S.bills.filter(b => b.c === c.id), ob = bs.length ? Math.max(...bs.map(b => -daysTo(b.d))) : 0; return { c, d, ob }; }).filter(x => x.d > 0).sort((a, b) => b.d - a.d);
+  const billed = S.bills.reduce((x, b) => x + btot(b), 0), rec = S.rcpts.reduce((x, r) => x + r.amt, 0);
+  return top('Hisab / Dues') + `<div class="grid g4">${[['Kul billing', rs(billed)], ['Received', rs(rec)], ['Total due', rs(billed - rec)], ['Due wale clients', L.length]].map(([k, v], i) => `<div class="card kpi ${i === 2 ? 'alert' : ''}"><div class="k">${k}</div><div class="n">${v}</div></div>`).join('')}</div>
+  <div class="card"><h2 style="margin-bottom:8px">Kisse kitna lena hai</h2><div class="scroll"><table class="tbl"><tr><th>Client</th><th class="n">Due</th><th class="hide-s n">Sabse purana bill</th><th></th></tr>${L.map(x => `<tr><td><b>${esc(x.c.name)}</b><div class="sub">+91 ${esc(x.c.mobile)}</div></td><td class="n" style="color:#B91C1C;font-weight:700">${rs(x.d)}</td><td class="hide-s n">${x.ob} din</td><td><div class="row wr" style="gap:6px;justify-content:flex-end"><button class="btn g sm" data-a="goto" data-g='${esc(JSON.stringify({ v: 'client', id: x.c.id, tab: 'hisab' }))}'>Ledger</button><button class="btn o sm" data-a="remind" data-id="${x.c.id}">Reminder</button></div></td></tr>`).join('') || '<tr><td colspan="4" class="sub">Kisi ka due nahi</td></tr>'}</table></div></div>
+  <div class="card"><h2 style="margin-bottom:8px">Recent bills</h2><div class="scroll"><table class="tbl"><tr><th>Bill</th><th>Client</th><th class="n">Amount</th></tr>${S.bills.slice().reverse().slice(0, 8).map(b => `<tr class="ck" data-a="inv" data-id="${S.bills.indexOf(b)}"><td><b>${esc(b.no)}</b><div class="note">${fd(b.d)}</div></td><td>${esc(cl(b.c).name)}<div class="sub">${esc(b.desc)}</div></td><td class="n">${rs(btot(b))}</td></tr>`).join('')}</table></div></div>`;
+},
+support() {
+  return top('Support') + S.tix.slice().reverse().map(k => { const c = cl(k.c); return `<div class="card col"><div class="row sp wr"><b>#${k.no} · ${esc(c.name)}</b><div class="row">${c.plan === 'free' ? '<span class="bdg b-pur">Free user (lead)</span>' : planB(c)}<span class="bdg ${k.reply ? 'b-ok' : 'b-new'}">${k.reply ? 'Replied' : 'Open · ' + ago(k.at)}</span></div></div>
+   <div style="font-size:15px">"${esc(k.q)}"</div>${k.reply ? `<div class="sub" style="background:var(--soft);padding:10px;border-radius:10px">Jawab: ${esc(k.reply)}</div>` : `<label class="fld">Jawab likhein<textarea id="tr${k.no}" placeholder="Contractor ko jawab… free user hai to plan ka offer bhi bata sakte hain"></textarea></label><button class="btn sm" style="align-self:flex-start" data-a="treply" data-id="${k.no}">Reply bhejein</button>`}</div>`; }).join('');
+},
+leads() {
+  const L = S.clients.filter(c => c.plan !== 'pro').sort((a, b) => (a.plan === 'trial' ? a.days : 99) - (b.plan === 'trial' ? b.days : 99));
+  return top('Leads') + `<div class="card"><div class="sub" style="margin-bottom:8px">Free users aur jinka trial khatam hone wala hai. Inhe call karke ₹${S.set.price}/month plan ya services offer karein.</div><div class="scroll"><table class="tbl"><tr><th>Contractor</th><th>Plan</th><th class="hide-s">Activity</th><th>Lead status</th><th></th></tr>
+  ${L.map(c => `<tr><td><b>${esc(c.name)}</b><div class="sub">${esc(c.owner)} · ${esc(c.mobile)}</div></td><td>${planB(c)}</td><td class="hide-s sub">${S.tix.filter(k => k.c === c.id).length} sawaal · ${S.apps.filter(a => a.c === c.id).length} apply</td>
+   <td><select aria-label="Lead status ${esc(c.name)}" data-lead="${c.id}" class="srch" style="width:auto">${['New', 'Contacted', 'Interested', 'Converted', 'Not interested'].map(s => `<option ${(S.leadSt[c.id] || 'New') === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
+   <td><a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/91${esc(c.mobile)}?text=${encodeURIComponent(`Namaste ${c.owner} ji! Tender-Connect Pro sirf ₹${S.set.price}/month me: aapke district ke saare tender, L1 analysis aur alerts.`)}">Offer bhejein</a></td></tr>`).join('')}</table></div></div>`;
+},
+subs() {
+  const P = S.clients.filter(c => c.plan === 'pro'), Tr = S.clients.filter(c => c.plan === 'trial');
+  return top('Subscriptions') + `<div class="grid g4">${[['Pro subscribers', P.length], ['MRR', rs(P.length * S.set.price)], ['Trial chal rahe', Tr.length], ['Is hafte renew', P.filter(c => c.days <= 7).length]].map(([k, v]) => `<div class="card kpi"><div class="k">${k}</div><div class="n">${v}</div></div>`).join('')}</div>
+  <div class="card"><div class="scroll"><table class="tbl"><tr><th>Contractor</th><th>Plan</th><th class="hide-s">Joined</th><th class="n">Amount</th></tr>${[...P, ...Tr].sort((a, b) => a.days - b.days).map(c => `<tr class="ck" data-a="goto" data-g='${esc(JSON.stringify({ v: 'client', id: c.id, tab: 'info' }))}'><td><b>${esc(c.name)}</b><div class="sub">${esc(c.dist)}</div></td><td>${planB(c)}</td><td class="hide-s sub">${ago(c.joined)}</td><td class="n">${c.plan === 'pro' ? rs(S.set.price) + '/m' : '—'}</td></tr>`).join('')}</table></div><div class="note" style="margin-top:8px">Asli app me payment Razorpay subscription se auto-renew hoga aur yahan sync hoga.</div></div>`;
+},
+tenders() {
+  return top('Tenders') + `<div class="card"><div class="sub" style="margin-bottom:8px">Portals se aaye naye tender pehle "Review" me aate hain. Check karke publish karne par contractors ke app me dikhenge.</div><div class="scroll"><table class="tbl"><tr><th>Tender</th><th class="hide-s">Source</th><th class="n">Value</th><th>Status</th><th></th></tr>
+   ${S.tenders.slice().sort((a, b) => (a.st === 'review' ? 0 : 1) - (b.st === 'review' ? 0 : 1)).map(t => `<tr><td><b>${esc(t.title)}</b><div class="sub">${esc(t.dept)} · ${esc(t.dist)} · last date ${dt(t.days)}</div></td><td class="hide-s sub">${esc(t.src)}</td><td class="n">${rs(t.val)}</td><td>${t.st === 'review' ? '<span class="bdg b-yel">Review</span>' : '<span class="bdg b-ok">Live</span>'}</td><td>${t.st === 'review' ? `<button class="btn gr sm" data-a="tpub" data-id="${t.id}">Publish</button>` : `<span class="sub">${S.apps.filter(a => a.t === t.id).length} apply</span>`}</td></tr>`).join('')}</table></div></div>
+  <form class="card col" id="tf"><h2>Tender manually add karein</h2><div class="grid g4"><label class="fld" style="grid-column:1/-1">Tender ka naam<input id="tt" required placeholder="Jaise: Construction of PCC road, Ward 22"></label>
+   <label class="fld">Department<input id="tdp" required placeholder="Jaise: Nagar Nigam Patna"></label><label class="fld">District<input id="tdi" required value="Patna"></label>
+   <label class="fld">Value (₹)<input id="tv" required inputmode="numeric"></label><label class="fld">Last date tak din<input id="tdy" required inputmode="numeric" value="10"></label></div><button class="btn" type="submit" style="align-self:flex-start">Add &amp; publish</button></form>`;
+},
+team() {
+  return top('Team') + `<div class="card"><div class="scroll"><table class="tbl"><tr><th>Staff</th><th class="n">Chal rahi</th><th class="n">Bid submit</th><th class="n">Jeete</th><th class="n hide-s">Fee collected</th></tr>
+  ${S.staff.map(s => { const A = S.apps.filter(a => a.staff === s.n); return `<tr><td><b>${esc(s.n)}</b><div class="sub">${esc(s.r)}</div></td><td class="n">${A.filter(a => a.st > 0 && a.st < 4).length}</td><td class="n">${A.filter(a => a.st >= 4).length}</td><td class="n">${A.filter(a => a.result === 'won').length}</td><td class="n hide-s">${rs(A.filter(a => a.paid).reduce((x, a) => x + a.fee, 0))}</td></tr>`; }).join('')}</table></div></div>
+  <form class="card row wr" id="sf" style="align-items:flex-end"><label class="fld" style="flex:1;min-width:160px">Naam<input id="sn" required></label><label class="fld" style="flex:1;min-width:160px">Kaam<input id="sr" required placeholder="Jaise: Bid filing"></label><button class="btn" type="submit">Staff add karein</button></form>`;
+},
+settings() {
+  return top('Settings') + `<form class="card col" id="setf"><h2>Alerts</h2><div class="grid g2"><label class="fld">Nayi apply request ka email kis par jaye<input id="se" type="email" value="${esc(S.set.email)}" placeholder="aapka-email@firm.in"></label><label class="fld">WhatsApp alert number<input id="sw" inputmode="numeric" value="${esc(S.set.wa)}" placeholder="10 digit"></label>
+   <label class="fld">SLA: kitne minute me contact karna hai<input id="ssla" inputmode="numeric" value="${S.set.sla}"></label><label class="fld">Subscription price (₹/month)<input id="sp" inputmode="numeric" value="${S.set.price}"></label></div>
+   <h2>Filing fee slabs (tender value ke hisaab se)</h2><div class="grid g4">${['10 lakh tak', '10–50 lakh', '50 lakh–1 Cr', '1 Cr se upar'].map((l, i) => `<label class="fld">${l}<input id="sl${i}" inputmode="numeric" value="${S.set.slabs[i]}"></label>`).join('')}</div>
+   <button class="btn" type="submit" style="align-self:flex-start">Save karein</button></form>
+  <div class="card col"><h2>Emails jo bheje gaye (demo log)</h2>${S.mails.slice().reverse().map(m => `<div style="border-top:1px solid var(--line);padding-top:10px"><div class="note">To: ${esc(S.set.email || '(email set karein)')} · ${ago(m.at)}</div><b>${esc(m.sub)}</b><div class="sub" style="white-space:pre-line">${esc(m.body)}</div></div>`).join('') || '<div class="sub">Abhi koi email nahi. "Demo: nayi apply request" dabake dekhein.</div>'}
+   <div class="note">Demo me email asli me nahi jaata. Asli app me server (jaise Resend/SES) se turant jayega.</div></div>
+  <button class="btn g" data-a="reset" style="align-self:flex-start">Demo data reset karein</button>`;
+}
+};
+
+function overlay() {
+  if (!ov) return '';
+  if (ov.k === 'doc') { const d = S.docs.find(x => x.id === ov.id), [s, b] = dstat(d);
+    return `<div class="ov" data-a="close"><div role="dialog" aria-label="${esc(d.n)}"><div class="row sp"><h2>${esc(d.n)}</h2><button class="btn g sm" data-a="close">Band</button></div><div class="sub">${esc(cl(d.c).name)} · <span class="bdg ${b}">${esc(s)}</span></div>
+     ${d.file && d.file.data ? `<img src="${d.file.data}" alt="${esc(d.n)}" style="width:100%;border-radius:10px">` : `<div class="card" style="text-align:center;background:var(--soft)"><b>${esc(d.file ? d.file.name : 'File nahi')}</b><div class="note">${d.file ? kb(d.file.size) + ' · demo me sirf photo ka preview dikhta hai' : ''}</div></div>`}
+     ${d.st === 'pending' ? `<label class="fld">Reject ka kaaran (agar reject karein)<input id="rjr" placeholder="Jaise: photo saaf nahi hai"></label><div class="row wr"><button class="btn gr" data-a="dlock" data-id="${d.id}">Verify &amp; lock</button><button class="btn r" data-a="drej" data-id="${d.id}">Reject</button></div>` : ''}</div></div>`; }
+  if (ov.k === 'inv') { const b = S.bills[ov.id], c = cl(b.c), cg = Math.floor(b.gst / 2);
+    return `<div class="ov" data-a="close"><div role="dialog" aria-label="Invoice ${esc(b.no)}"><div class="row sp"><h2>TAX INVOICE · ${esc(b.no)}</h2><button class="btn g sm" data-a="close">Band</button></div><div class="sub">Date ${fd(b.d)} · Aapki filing firm (naam, GSTIN, address asli app me)</div>
+     <div class="card" style="background:var(--soft)"><div class="note">Bill to</div><b>${esc(c.name)}</b><div class="sub">${esc(c.owner)} · +91 ${esc(c.mobile)} · ${esc(c.dist)}</div></div>
+     <table class="tbl"><tr><th>Vivaran</th><th class="n">Amount</th></tr><tr><td>${esc(b.desc)}</td><td class="n">${rs(b.tx)}</td></tr>${b.gst ? `<tr><td>CGST 9%</td><td class="n">${rs(cg)}</td></tr><tr><td>SGST 9%</td><td class="n">${rs(b.gst - cg)}</td></tr>` : ''}<tr><td><b>Total</b></td><td class="n"><b>${rs(btot(b))}</b></td></tr></table></div></div>`; }
+  return '';
+}
+function render() {
+  $('#side').innerHTML = `<div class="brand"><div class="logo">TC</div><div><b>Tender-Connect</b><span>Admin · filing &amp; support team</span></div></div>` +
+    NAV.map(([k, l]) => { const n = cnt(k), on = V.v === k || (k === 'apps' && V.v === 'app') || (k === 'clients' && V.v === 'client'); return `<button class="nv ${on ? 'on' : ''}" data-a="nav" data-k="${k}" ${on ? 'aria-current="page"' : ''}>${l}${n ? `<span class="c">${n}</span>` : ''}</button>`; }).join('');
+  $('#main').innerHTML = VIEWS[V.v]() + `<div class="note">Sample data: client, tender aur amounts demo ke liye hain.</div>`;
+  $('#layer').innerHTML = overlay();
+}
+const readF = (file, cb) => { const m = { name: file.name, size: file.size };
+  if (/^image\//.test(file.type) && file.size < 700000) { const r = new FileReader(); r.onload = () => { if (/^data:image\//.test(r.result)) m.data = r.result; cb(m); }; r.onerror = () => cb(m); r.readAsDataURL(file); } else cb(m); };
+function simulate() {
+  const c = S.clients[Math.floor(Math.random() * S.clients.length)], live = S.tenders.filter(t => t.st === 'live'), t = live[Math.floor(Math.random() * live.length)];
+  const miss = S.docs.filter(d => d.c === c.id && !(d.st === 'locked' && (daysTo(d.e) ?? 1) >= 0)).map(d => d.n);
+  const a = { no: 5101 + S.apps.length, c: c.id, t: t.id, st: 0, staff: '', at: Date.now(), fee: ffee(t.val), paid: false, result: null, when: 'Abhi turant', miss, req: [], log: [{ at: Date.now(), x: 'Apply request bheji', by: 'c' }] };
+  S.apps.push(a);
+  S.mails.push({ at: Date.now(), sub: `Naya tender apply: ${c.name} · APP-${a.no}`, body: `Contractor: ${c.name} (${c.owner})\nMobile: +91 ${c.mobile}\nTender: ${t.title}\nDepartment: ${t.dept}, ${t.dist}\nValue: ${rs(t.val)} | EMD: ${rs(t.emd)}\nLast date: ${dt(t.days)} (${t.days} din baaki)\nMissing documents: ${miss.join(', ') || 'Koi nahi'}\nFiling fee: ${rs(a.fee)}` });
+  save(); render(); toast(`Nayi apply request: ${c.name} → ${t.title}. Email ${S.set.email ? S.set.email + ' par' : ''} bheja gaya.`);
+}
+
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-a]'); if (!b) { if (bellOpen) { bellOpen = false; render(); } return; }
+  const a = b.dataset.a, id = +b.dataset.id, k = b.dataset.k;
+  if (a === 'close') { if (ev.target !== b) return; ov = null; render(); return; }
+  if (a === 'nav') { hist = []; V = { v: k }; f = { st: 'all', staff: 'all', q: '' }; bellOpen = false; render(); window.scrollTo(0, 0); }
+  else if (a === 'goto') { ov = null; go(JSON.parse(b.dataset.g)); }
+  else if (a === 'back') { V = hist.pop() || { v: 'dash' }; render(); }
+  else if (a === 'bell') { bellOpen = !bellOpen; if (!bellOpen) S.seenAt = Date.now(); save(); render(); }
+  else if (a === 'sim') simulate();
+  else if (a === 'ctab') { V = Object.assign({}, V, { tab: k }); render(); }
+  else if (a === 'dview') { ov = { k: 'doc', id }; render(); }
+  else if (a === 'inv') { ov = { k: 'inv', id }; render(); }
+  else if (a === 'dlock') { const d = S.docs.find(x => x.id === id); d.st = 'locked'; d.note = ''; ov = null; save(); render(); toast(`${d.n} verify ho ke lock ho gaya. Ab tender me use hoga.`); }
+  else if (a === 'drej') { const d = S.docs.find(x => x.id === id), r = $('#rjr'); d.st = 'rejected'; d.note = (r && r.value.trim()) || 'Document saaf nahi hai'; ov = null; save(); render(); toast('Reject kiya, client ko notification gaya'); }
+  else if (a === 'dunlock') { S.docs.find(x => x.id === id).st = 'pending'; save(); render(); toast('Unlock: client ab naya document daal sakta hai'); }
+  else if (a === 'amsg' || a === 'areq') { const ap = S.apps.find(x => x.no === id), v = $('#amsg').value.trim(); if (!v) return toast('Pehle message likhein');
+    if (a === 'areq') { ap.req.push({ n: v, done: false }); logA(ap, 'Document maanga: ' + v); } else logA(ap, v); if (ap.st === 0) ap.st = 1; save(); render(); toast('Contractor ke app me chala gaya'); }
+  else if (a === 'abill') { const ap = S.apps.find(x => x.no === id), tx = Math.round(ap.fee / 1.18); S.bills.push({ no: 'TC/26-27/' + String(41 + S.bills.length).padStart(3, '0'), c: ap.c, d: isoIn(0), desc: 'Tender filing fee: ' + tn(ap.t).title + ' (APP-' + ap.no + ')', tx, gst: ap.fee - tx }); logA(ap, `Filing fee ka bill bana: ${rs(ap.fee)}`); if (ap.st === 0) ap.st = 1; save(); render(); toast('Bill client ke ledger me jud gaya'); }
+  else if (a === 'ares') { const ap = S.apps.find(x => x.no === id); ap.result = k; ap.st = 5; logA(ap, k === 'won' ? 'Result: L1 aaye, tender mila!' : 'Result: is baar tender nahi mila'); save(); render(); }
+  else if (a === 'remind') toast(`Reminder bheja: ${cl(id).name} ke app me notification + WhatsApp`);
+  else if (a === 'treply') { const tk = S.tix.find(x => x.no === id), v = $('#tr' + id).value.trim(); if (!v) return toast('Pehle jawab likhein'); tk.reply = v; save(); render(); toast('Jawab contractor ke chat me chala gaya'); }
+  else if (a === 'tpub') { S.tenders.find(t => t.id === id).st = 'live'; save(); render(); toast('Tender live: ON location wale contractors ko alert gaya'); }
+  else if (a === 'reset') { S = seed(); hist = []; V = { v: 'dash' }; save(); render(); toast('Demo data reset ho gaya'); }
+});
+document.addEventListener('change', ev => { const el = ev.target;
+  if (el.dataset.ast) { const ap = S.apps.find(x => x.no === +el.dataset.ast); ap.st = +el.value; logA(ap, 'Status update: ' + APPST[ap.st]); save(); render(); toast('Status update: contractor ko notification gaya'); }
+  if (el.dataset.asf !== undefined) { const ap = S.apps.find(x => x.no === +el.dataset.asf); ap.staff = el.value; if (el.value) logA(ap, el.value + ' aapka case dekh rahe hain'); save(); render(); }
+  if (el.dataset.lead) { S.leadSt[el.dataset.lead] = el.value; if (el.value === 'Converted') { const c = cl(+el.dataset.lead); c.plan = 'pro'; c.days = 30; } save(); render(); toast('Lead status update'); }
+  if (el.id === 'fst') { f.st = el.value; render(); } if (el.id === 'fsf') { f.staff = el.value; render(); }
+  if (el.id === 'cnote') { cl(+el.dataset.cid).note = el.value; save(); toast('Note save ho gaya'); }
+});
+document.addEventListener('input', ev => { if (ev.target.id === 'fq') { f.q = ev.target.value; const p = ev.target.selectionStart; render(); const n = $('#fq'); n.focus(); n.setSelectionRange(p, p); } });
+document.addEventListener('submit', ev => { ev.preventDefault(); const id = ev.target.id, num = s => parseInt(($(s).value || '').replace(/\D/g, '')) || 0;
+  if (id === 'duf') { const fl = $('#dufile').files[0], sel = $('#duk'); if (!fl) return toast('File chuniye');
+    readF(fl, m => { const k = sel.value, ex = S.docs.find(d => d.c === V.id && d.k === k && k !== 'oth'), doc = { c: V.id, k, n: sel.options[sel.selectedIndex].text, st: 'locked', by: 'team', note: '', at: Date.now(), e: $('#due').value, file: m };
+      if (ex) Object.assign(ex, doc); else S.docs.push(Object.assign(doc, { id: Math.max(...S.docs.map(d => d.id)) + 1 })); save(); render(); toast('Client ke profile me save ho ke lock ho gaya'); }); }
+  if (id === 'bf') { const a = num('#ba'); if (!a) return toast('Amount daalein'); const dx = $('#bdx').value.trim(), b = { no: 'TC/26-27/' + String(41 + S.bills.length).padStart(3, '0'), c: V.id, d: isoIn(0), desc: $('#bd').value + (dx ? ': ' + dx : ''), tx: a, gst: $('#bg').checked ? Math.round(a * .18) : 0 };
+    S.bills.push(b); save(); render(); toast(`Bill ${b.no} bana: ${rs(btot(b))}. Client ke app me dikh raha hai.`); }
+  if (id === 'rf') { const a = num('#ra'); if (!a) return toast('Amount daalein'); const r = { no: 'RC-' + (187 + S.rcpts.length), c: V.id, d: isoIn(0), amt: a, mode: $('#rm').value, ref: $('#rref').value.trim() }; S.rcpts.push(r); save(); render(); toast(`Receipt ${r.no}: ${rs(a)} entry ho gayi`); }
+  if (id === 'tf') { const v = num('#tv'); if (!v) return toast('Value daalein'); S.tenders.push({ id: Math.max(...S.tenders.map(t => t.id)) + 1, title: $('#tt').value.trim(), dept: $('#tdp').value.trim(), dist: $('#tdi').value.trim(), val: v, emd: Math.round(v * .02), days: num('#tdy') || 10, st: 'live', src: 'Manual' }); save(); render(); toast('Tender publish ho gaya'); }
+  if (id === 'sf') { S.staff.push({ n: $('#sn').value.trim(), r: $('#sr').value.trim() }); save(); render(); toast('Staff add ho gaya'); }
+  if (id === 'setf') { S.set.email = $('#se').value.trim(); S.set.wa = $('#sw').value.trim(); S.set.sla = num('#ssla') || 30; S.set.price = num('#sp') || 199; S.set.slabs = [0, 1, 2, 3].map(i => num('#sl' + i) || S.set.slabs[i]); save(); render(); toast('Settings save ho gayi'); }
+});
+render();
+}
+</script>
+</body>
+</html>

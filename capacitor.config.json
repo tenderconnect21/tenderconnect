@@ -1,0 +1,6 @@
+{
+  "appId": "in.tenderconnect.app",
+  "appName": "Tender-Connect",
+  "webDir": "web",
+  "android": { "allowMixedContent": false }
+}

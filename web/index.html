@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tender-Connect</title>
+<meta name="theme-color" content="#13235B">
+<meta name="description" content="Central, State aur Local ke saare sarkari tender ek app me">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tender-Connect">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* VOICE: practical, trustworthy contractor tool, Hinglish microcopy
+   IDEA: a working phone app, the government tender notice board in your pocket
+   PICTURE: the app itself, full height, centred
+   COLOUR and TYPE: deep govt navy + saffron-orange accent on cool white; Space Grotesk headings, Inter body
+   LAYOUT: single phone column; demo controls live in a sheet inside the app */
+:root{color-scheme:light dark;--page:light-dark(#dfe4ee,#0b1020);--nav:#13235B;--acc:#F97316;--blue:#1D4ED8;--bg:#F4F6FB;--card:#fff;--mut:#475569;--line:#E2E8F0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);font:15px/1.45 Inter,system-ui,sans-serif;display:flex;justify-content:center;min-height:100dvh;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{width:min(100%,420px);height:100dvh;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden;color:#0F172A}
+@media(min-width:600px){.app{height:min(100dvh - 32px,880px);margin-top:16px;border-radius:28px;box-shadow:0 20px 60px rgba(15,23,42,.25)}}
+.hd{background:var(--nav);color:#fff;padding:16px 16px 18px;display:flex;flex-direction:column;gap:12px;flex:none}
+.row{display:flex;align-items:center;gap:10px}.sp{justify-content:space-between}.wr{flex-wrap:wrap}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--acc);color:var(--nav);font:700 15px 'Space Grotesk',sans-serif;display:grid;place-items:center;flex:none}
+.brand{font:700 19px 'Space Grotesk',sans-serif}
+h1,h2{font-family:'Space Grotesk',sans-serif;margin:0;line-height:1.25;text-wrap:balance}
+h1{font-size:21px}h2{font-size:16px}
+.ib{width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.13);color:#fff;display:grid;place-items:center;position:relative;flex:none;text-decoration:none}
+.dot{position:absolute;top:6px;right:6px;min-width:17px;height:17px;border-radius:9px;background:var(--acc);color:var(--nav);font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+.demo{height:32px;border-radius:16px;border:1px dashed #FDBA74;background:transparent;color:#FDBA74;font-size:12px;font-weight:700;padding:0 12px}
+.scr{flex:1;overflow-y:auto;padding:14px 16px 20px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border-radius:16px;padding:14px;box-shadow:0 1px 3px rgba(15,23,42,.08);border:0;text-align:left;width:100%;display:block;position:relative}
+.bdg{font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;display:inline-block;white-space:nowrap}
+.b-State{background:#DBEAFE;color:#1E40AF}.b-Central{background:#D1FAE5;color:#065F46}.b-Local{background:#EDE9FE;color:#5B21B6}
+.b-days{background:#FFEDD5;color:#9A3412}.b-hot{background:#B91C1C;color:#fff}.b-cor{background:#FEF9C3;color:#854D0E}
+.tt{font-weight:600;font-size:15px;line-height:1.35;margin-top:9px}
+.sub{font-size:12px;color:var(--mut);margin-top:3px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:11px;padding-top:11px;border-top:1px solid var(--line)}
+.k{font-size:11px;color:#64748B}.v{font-size:13px;font-weight:700;white-space:nowrap}
+.blur{filter:blur(5px);user-select:none}
+.lock{position:absolute;right:12px;bottom:12px;background:var(--nav);color:#fff;border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700;display:flex;gap:6px;align-items:center}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.chip{height:36px;padding:0 14px;border-radius:18px;border:1px solid #CBD5E1;background:#fff;color:#334155;font-size:13px;font-weight:600;white-space:nowrap;flex:none}
+.chip.on{background:#0F172A;color:#fff;border-color:#0F172A}
+.loc{background:var(--blue);color:#fff;font-size:12px;font-weight:600;padding:6px 11px;border-radius:16px;white-space:nowrap}
+.srch{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:0 6px 0 14px;height:46px;color:var(--mut)}
+.srch input{border:0;outline:0;flex:1;font-size:16px;background:transparent;color:#0F172A;height:100%}
+.mic{width:36px;height:36px;border-radius:10px;border:0;background:#EEF2FF;color:var(--blue);display:grid;place-items:center;flex:none}
+.strip{border-radius:12px;padding:10px 12px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;width:100%;text-align:left}
+.sec{font-size:12px;font-weight:700;color:#64748B;margin-top:4px}
+.nav{height:66px;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));flex:none}
+.nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:#64748B}
+.nav button.on{color:var(--blue)}
+.btn{min-height:48px;border-radius:14px;border:0;background:var(--blue);color:#fff;font-weight:700;font-size:15px;padding:0 16px;width:100%;display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+.btn.o{background:var(--acc);color:var(--nav)}.btn.ghost{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}.btn.sm{min-height:40px;font-size:13px;border-radius:12px}.btn.wa{background:#15803D}
+.foot{background:#fff;border-top:1px solid var(--line);padding:10px 16px 12px;display:flex;gap:8px;flex:none}
+.empty{text-align:center;color:var(--mut);padding:36px 10px}
+.tog{width:50px;height:30px;border-radius:15px;border:0;padding:3px;background:#CBD5E1;display:flex;flex:none;transition:background .2s}
+.tog span{width:24px;height:24px;border-radius:12px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .2s}
+.tog.on{background:var(--blue)}.tog.on span{transform:translateX(20px)}
+.li{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;border-bottom:1px solid #F1F5F9;padding:6px 0}
+.li:last-child{border-bottom:0}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut);font-weight:600}
+.fld input,.fld select,.fld textarea{height:46px;border-radius:12px;border:1px solid #CBD5E1;padding:0 12px;font-size:16px;background:#fff;color:#0F172A;font-weight:400;width:100%}
+.fld textarea{height:80px;padding:10px 12px;resize:none}
+.msg{max-width:84%;padding:10px 14px;font-size:14px;line-height:1.45;border-radius:16px;white-space:pre-line}
+.me{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:4px}
+.ai{background:#fff;border-bottom-left-radius:4px;box-shadow:0 1px 2px rgba(15,23,42,.06)}
+.team{background:#FFF7ED;border:1px solid #FED7AA;border-bottom-left-radius:4px}
+.who{font-size:11px;font-weight:700;color:#64748B;margin-bottom:3px}
+.sys{align-self:center;background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;border-radius:12px;padding:8px 12px;font-size:12px;font-weight:600;text-align:center;max-width:92%}
+.sheet{position:absolute;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:flex-end;z-index:5}
+.sheet>div{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:18px 16px 22px;display:flex;flex-direction:column;gap:10px;max-height:88%;overflow-y:auto;animation:up .25s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.toast{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);background:#0F172A;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;z-index:9;width:max-content;max-width:90%;text-align:center}
+.note{font-size:11px;color:#64748B;text-align:center}
+.typing{color:#64748B;font-style:italic}
+.pro{font-size:10px;font-weight:700;background:var(--nav);color:#FDBA74;padding:3px 6px;border-radius:5px;margin-left:6px;vertical-align:middle}
+.flag{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #F1F5F9;font-size:13px}.flag:last-child{border-bottom:0}
+.fd{width:10px;height:10px;border-radius:5px;flex:none;margin-top:5px}
+.bar{height:8px;border-radius:4px;background:#E2E8F0;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue);border-radius:4px}
+.tl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tool{background:#fff;border-radius:16px;padding:14px;border:0;text-align:left;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 3px rgba(15,23,42,.08);min-height:112px}
+.tool .ti{width:38px;height:38px;border-radius:11px;display:grid;place-items:center}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th{font-size:11px;color:#64748B;text-align:left;font-weight:600;padding:6px 4px}.tbl td{padding:8px 4px;border-top:1px solid #F1F5F9}.tbl .n{text-align:right;white-space:nowrap}
+.boq input{width:84px;height:38px;border:1px solid #CBD5E1;border-radius:8px;padding:0 6px;font-size:16px;text-align:right}
+.mini{min-width:200px;flex:none;scroll-snap-align:start;background:#fff;border-radius:14px;padding:12px;border:0;text-align:left;box-shadow:0 1px 3px rgba(15,23,42,.08)}
+.dg{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+.pulse{width:84px;height:84px;border-radius:42px;background:#EEF2FF;color:var(--blue);display:grid;place-items:center;margin:6px auto;animation:pl 1.4s ease-in-out infinite}
+@keyframes pl{50%{transform:scale(1.08);box-shadow:0 0 0 12px rgba(29,78,216,.12)}}
+</style>
+<div class="app" id="app"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rs = n => '₹' + Math.round(Number(n)).toLocaleString('en-IN');
+const lakh = n => n >= 1e7 ? '₹' + (n / 1e7).toFixed(2) + ' Cr' : '₹' + (n / 1e5).toFixed(2) + ' L';
+const dObj = d => { const x = new Date(); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() + d); return x; };
+const dt = d => dObj(d).toLocaleDateString('en-IN', {day:'2-digit', month:'short'});
+const dtl = d => dObj(d).toLocaleDateString('en-IN', {weekday:'short', day:'2-digit', month:'short'});
+const daysTo = iso => { if (!iso) return null; const [y, m, d] = iso.split('-').map(Number); return Math.round((new Date(y, m - 1, d) - dObj(0)) / 864e5); };
+const isoIn = d => { const x = dObj(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+const hr = (id, n) => ((id * 9301 + n * 49297 + 233) % 233280) / 233280;
+const ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
+const ic = {
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  home:'<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>', save:'<path d="M6 3h12v18l-6-4-6 4z"/>',
+  chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/>', user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  back:'<path d="M15 18l-6-6 6-6"/>', x:'<path d="M6 6l12 12M18 6 6 18"/>', search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', send:'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
+  ok:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>', no:'<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/>',
+  pin:'<path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>', warn:'<path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18v.5"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+  file:'<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>', cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  hand:'<path d="M7 11l4-4 3 3 4-4M3 21h18M5 21V11M19 21V11"/>', tool:'<path d="M14.7 6.3a4 4 0 0 0 5 5L22 14l-8 8-2.3-2.3a4 4 0 0 0-5-5L4.4 12.4z"/>',
+  chart:'<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>', team:'<circle cx="9" cy="8" r="3.5"/><path d="M2 21c1-4 4-6 7-6s6 2 7 6M16 4a3.5 3.5 0 0 1 0 7M22 21c-.5-3-2-5-4-5.6"/>',
+  calc:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2"/>', list:'<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>'
+};
+const I = (n, s = 20, f = 'none') => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="${f}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic[n]}</svg>`;
+
+const PLACES = { 'Bihar': ['Patna', 'Gaya', 'Nalanda', 'Muzaffarpur'], 'Jharkhand': ['Ranchi', 'Dhanbad'], 'Uttar Pradesh': ['Lucknow'] };
+const DOCS = {
+  Civil: [['PWD / RWD registration certificate', 'reg'], ['GST registration', 'gst'], ['PAN', 'pan'], ['Last 3 saal ka ITR', 'itr'], ['CA turnover certificate', 'to'], ['Similar work completion certificate', 'exp'], ['Valid Class-3 DSC', 'dsc']],
+  Electrical: [['Electrical contractor licence', 'elic'], ['GST registration', 'gst'], ['PAN', 'pan'], ['Last 3 saal ka ITR', 'itr'], ['CA turnover certificate', 'to'], ['Similar work completion certificate', 'exp'], ['Valid Class-3 DSC', 'dsc']],
+  Supply: [['GST registration', 'gst'], ['PAN', 'pan'], ['OEM / dealer authorisation letter', 'oem'], ['CA turnover certificate', 'to'], ['Valid Class-3 DSC', 'dsc']]
+};
+const BOQ = {
+  Civil: [['Earthwork in excavation', 'cum', .08], ['PCC M-15 bed', 'cum', .17], ['Brick masonry 1:6', 'cum', .21], ['RCC M-25 with shuttering', 'cum', .39], ['Cement plaster 12 mm', 'sqm', .15]],
+  Electrical: [['XLPE armoured cable laying', 'm', .31], ['LED fixtures with fitting', 'nos', .34], ['LT panel / distribution board', 'nos', .2], ['Earthing with GI plate', 'set', .15]],
+  Supply: [['Main item supply (as per spec)', 'nos', .74], ['Accessories & spares', 'set', .14], ['Transport, installation & testing', 'LS', .12]]
+};
+const UNITR = { cum: 4870, sqm: 412, m: 1180, nos: 6450, set: 9320, LS: 0 };
+const WIN = ['Maa Tara Construction', 'Shree Ganesh Infra', 'Patliputra Engicon', 'Kumar Builders & Co', 'Vaishali Infratech', 'Sai Electricals', 'Om Traders & Suppliers', 'R.K. Enterprises', 'Magadh Buildcon'];
+const CORR = { 2: [6, 'Last date 6 din badhayi gayi. Pre-bid meeting ke baad scope me 2 naye building add hue.'], 6: [9, 'Last date 9 din badhi. BOQ me pipeline ki length 3.8 km se 4.6 km hui.'], 11: [5, 'Last date 5 din badhi. EMD ab FDR ke alawa online bhi jama ho sakta hai.'] };
+// Sample tenders (demo data only)
+const T = [
+  ['PCC Road & Drain construction, Ward No. 14','Patna Municipal Corporation','Local','Bihar','Patna','Civil',4873219,97465,12,4,2400000,'Ward 14 me 1.2 km PCC road aur dono side drain banana hai. 6 mahine me kaam poora karna hai.',1],
+  ['Annual maintenance of electrical installations, KV Danapur','CPWD Patna Division','Central','Bihar','Patna','Electrical',2341806,46836,3,4,1100000,'Kendriya Vidyalaya Danapur campus ki wiring, panel aur street light ka 1 saal ka maintenance.',1],
+  ['Widening & strengthening of NH-31, Bakhtiyarpur section','NHAI PIU Patna','Central','Bihar','Patna','Civil',21463908,429278,2,1,15000000,'NH-31 ke 6.4 km stretch ko 2-lane se 4-lane karna. Bade contractors ke liye.',0],
+  ['Construction of Anganwadi Kendra buildings (8 units)','ICDS Directorate, Gaya','State','Bihar','Gaya','Civil',3782415,75648,9,4,1800000,'Gaya ke 3 block me 8 Anganwadi bhawan banane hain, standard design ke hisaab se.',1],
+  ['Supply & installation of LED street lights','Nagar Parishad Bodhgaya','Local','Bihar','Gaya','Electrical',892374,17847,6,5,400000,'420 LED street light fixtures supply aur pole par lagana, 3 saal warranty ke saath.',1],
+  ['Har Ghar Nal Jal pipeline extension','PHED Division Nalanda','State','Bihar','Nalanda','Civil',6129847,122597,15,3,3000000,'4 panchayat me HDPE pipeline aur house connection ka kaam.',0],
+  ['Hostel furniture supply','Jawahar Navodaya Vidyalaya, Muzaffarpur','Central','Bihar','Muzaffarpur','Supply',1468392,29368,8,5,700000,'Hostel ke liye 160 bunk bed, almirah aur study table supply karna.',1],
+  ['Panchayat Sarkar Bhawan construction','Rural Works Dept, Bihar Sharif','State','Bihar','Nalanda','Civil',9812637,196253,21,3,5000000,'G+1 Panchayat Sarkar Bhawan, boundary aur approach road ke saath.',0],
+  ['Repair & renovation of Govt school buildings','Building Construction Dept, Ranchi','State','Jharkhand','Ranchi','Civil',2756193,55124,11,4,1300000,'Ranchi ke 12 sarkari school me roof repair, toilet aur painting ka kaam.',0],
+  ['Supply of solid waste collection vehicles','Dhanbad Municipal Corporation','Local','Jharkhand','Dhanbad','Supply',3418562,68371,5,5,1600000,'14 e-rickshaw garbage loaders supply, 2 saal AMC ke saath.',1],
+  ['Platform shelter extension, Danapur Division','East Central Railway','Central','Bihar','Patna','Civil',5637281,112746,17,3,2800000,'3 station par platform shelter aur drainage ka extension.',0],
+  ['CCTV surveillance installation, 46 junctions','Patna Smart City Ltd','Local','Bihar','Patna','Electrical',7294318,145886,4,2,3600000,'46 traffic junction par CCTV camera, cabling aur control room integration.',1],
+  ['Road resurfacing, Gomti Nagar sector roads','Lucknow Development Authority','State','Uttar Pradesh','Lucknow','Civil',11873402,237468,13,2,6000000,'Gomti Nagar ke 9 km internal roads par bituminous resurfacing.',0],
+  ['33/11 KV substation maintenance','NBPDCL Muzaffarpur','State','Bihar','Muzaffarpur','Electrical',1983746,39675,7,4,900000,'5 substation ka 1 saal ka operation aur maintenance.',0],
+  ['Drain desilting before monsoon','Gaya Municipal Corporation','Local','Bihar','Gaya','Civil',1238547,24771,2,5,600000,'Shahar ke 18 major drain ki safai aur silt disposal.',1],
+  ['Supply of desktop computers & UPS','AIIMS Patna','Central','Bihar','Patna','Supply',2187364,43747,10,5,1100000,'85 desktop computer aur online UPS supply, GeM ke through.',0]
+].map((r, i) => {
+  const id = i + 1, t = { id, title: r[0], dept: r[1], level: r[2], state: r[3], dist: r[4], cat: r[5], val: r[6], emd: r[7], days: r[8], maxCls: r[9], minTO: r[10], sum: r[11], isNew: !!r[12],
+    tid: `2026_${r[4].slice(0,3).toUpperCase()}_${118400 + i * 37}_1`, fee: Math.round(r[6] * 0.0012 / 10) * 10 + 9, docs: DOCS[r[5]], corr: CORR[id] || null };
+  const base = { Civil: 11.3, Electrical: 8.7, Supply: 14.2 }[t.cat];
+  t.l1 = +(base + (hr(id, 1) - .5) * 4).toFixed(1);
+  t.bids = 4 + Math.floor(hr(id, 2) * 9);
+  t.past = [0, 1, 2].map(k => { const est = t.val * (.62 + hr(id, k + 3) * .7) + id * 37, p = +(t.l1 + (hr(id, k + 7) - .5) * 5).toFixed(1);
+    return { est, p, l1: est * (1 - p / 100), w: WIN[(id + k * 2) % WIN.length], m: ['Mar', 'Jul', 'Oct'][k], y: k ? 2026 : 2025 }; });
+  t.comp = [0, 1, 2].map(k => ({ n: WIN[(id * 3 + k * 4) % WIN.length], w: 7 - k * 2 - Math.floor(hr(id, k + 11) * 2), p: +(t.l1 + (hr(id, k + 14) - .5) * 3).toFixed(1) }));
+  const ps = t.val > 5e6 ? 5 : 3, dlp = t.cat === 'Civil' ? (t.val > 5e6 ? 36 : 12) : t.cat === 'Electrical' ? 24 : 12, endPay = t.level === 'Local' && t.cat !== 'Supply';
+  t.nit = [
+    ['Payment terms', endPay ? 'Payment kaam poora hone ke baad ek saath milega' : 'Monthly running (RA) bill par payment', endPay ? 'r' : 'g', endPay ? 'Working capital zyada lagega, cash flow plan karke hi bharein.' : 'Theek hai, cash flow chalta rahega.'],
+    ['Defect liability', dlp + ' mahine', dlp >= 36 ? 'r' : dlp >= 24 ? 'a' : 'g', dlp >= 36 ? 'Lambi zimmedari, security deposit tab tak ruka rahega.' : 'Normal hai.'],
+    ['Performance security', ps + '% (agreement ke time)', ps >= 5 ? 'a' : 'g', `Lagbhag ${rs(t.val * ps / 100)} BG/FDR ka intezaam rakhein.`],
+    ['Late penalty (LD)', '0.5% per week, max 10%', 'a', 'Time par kaam poora na hua to profit kat sakta hai.'],
+    ['Price escalation', t.cat === 'Civil' && t.val > 5e6 ? 'Clause hai (steel, cement, bitumen)' : 'Koi escalation clause nahi', t.cat === 'Civil' && t.val > 5e6 ? 'g' : 'a', t.cat === 'Civil' && t.val > 5e6 ? 'Material mehenga hua to bharpai milegi.' : 'Rate badhne ka risk aapka hoga, quote me cushion rakhein.']
+  ];
+  let left = t.val;
+  t.boq = BOQ[t.cat].map(([n, u, sh], k, a) => { const amt = k === a.length - 1 ? left : Math.round(t.val * sh); left -= amt;
+    const ur = u === 'LS' ? amt : Math.round(UNITR[u] * (.9 + hr(id, k + 20) * .25) * 100) / 100, q = u === 'LS' ? 1 : +(amt / ur).toFixed(2);
+    return { n, u, q, r: u === 'LS' ? amt : +(amt / q).toFixed(2) }; });
+  return t;
+});
+const SVC = [
+  ['dsc', 'Class-3 DSC banwana', '1-2 din me, video verification ke saath', 1349],
+  ['bid', 'Online bid filing', 'Documents check + technical & financial bid upload', 2899],
+  ['reg', 'Contractor registration', 'PWD / RWD / BCD me naya registration', 7499],
+  ['up', 'Class upgrade', 'Class-V se IV, IV se III upgrade ki file', 9999],
+  ['to', 'CA turnover certificate', 'Bid ke format me, 24 ghante me', 1199],
+  ['gst', 'GST / ITR filing', 'Monthly GST aur saalana ITR', 799],
+  ['bg', 'EMD / Bank Guarantee arrange', 'Partner bank/NBFC se BG aur working capital', 0]
+];
+const MAT = [['Cement (OPC 53)', 'bag', 382], ['TMT Sariya Fe-500', 'qtl', 5847], ['Bitumen VG-30', 'MT', 48630], ['Balu (sand)', 'cft', 59], ['Gitti 20 mm', 'cft', 71], ['Eent (brick)', '1000', 8240]];
+const MULT = { Patna: 1, Gaya: .97, Nalanda: .98, Muzaffarpur: 1.02, Ranchi: 1.04, Dhanbad: 1.03, Lucknow: 1.06 };
+
+const fresh = () => ({ user: null, on: { Bihar: true, Jharkhand: false, 'Uttar Pradesh': false, Central: true, Patna: true, Gaya: true, Nalanda: false, Muzaffarpur: false, Ranchi: false, Dhanbad: false, Lucknow: false },
+  saved: [], chat: [], tickets: [], trialLeft: 7, sub: null, alerts: { push: true, wa: true, digest: true }, seenN: 0, track: {}, boq: {}, mdist: 'Patna', interest: [], apps: [], mails: [], adminEmail: '',
+  vault: [['gst', 'GST registration', '', 'locked', 'team', 'GST_REG-06.pdf'], ['pan', 'PAN', '', 'locked', 'team', 'PAN_card.jpg'], ['reg', 'PWD registration (Class-IV)', isoIn(118), 'locked', 'client', 'PWD_registration.pdf'], ['dsc', 'Class-3 DSC', isoIn(16), 'locked', 'team', 'DSC_certificate.pdf'],
+    ['itr', 'ITR (last 3 years)', '', 'pending', 'client', 'ITR_AY24_25_26.pdf'], ['to', 'CA turnover certificate', isoIn(-11), 'locked', 'team', 'Turnover_cert_FY24-25.pdf'], ['exp', 'Work completion certificates', '', 'none', '', '']]
+    .map(([k, n, e, st, by, f], i) => ({ k, n, e, st, by, note: '', at: Date.now() - (9 - i) * 864e5, file: f ? { name: f, size: 184321 + i * 52817 } : null })),
+  bills: [{ no: 'TC/26-27/041', d: isoIn(-24), desc: 'Class-3 DSC banwaya (2 saal)', tx: 1349, gst: 243 }], rcpts: [{ no: 'RC-0187', d: isoIn(-20), amt: 1000, mode: 'UPI', ref: 'UPI ref 6347' }], remindAt: 0,
+  team: [{ n: 'Aap (Owner)', m: '', r: 'Owner' }, { n: 'Sunil (Munshi)', m: '9812345670', r: 'Munshi' }],
+  posts: [
+    { ty: 'JV partner chahiye', by: 'Vaishali Infratech, Patna', t: 3, x: 'NH-31 tender ke liye Class-I partner chahiye. Hamare paas machinery aur 2 road ka experience hai.' },
+    { ty: 'Subcontract dena hai', by: 'Shree Ganesh Infra, Gaya', t: 4, x: 'Anganwadi buildings ka brick work aur plaster subcontract dena hai, 3 block me.' },
+    { ty: 'Subcontract kaam chahiye', by: 'Magadh Buildcon, Nalanda', t: null, x: 'Hamari 25 logon ki labour team hai, drain aur PCC kaam ke liye available.' }
+  ] });
+let S;
+try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem('tc_demo3')) || {}); } catch (e) { S = fresh(); }
+const save = () => { try { localStorage.setItem('tc_demo3', JSON.stringify(S)); } catch (e) {} };
+let R = { s: S.user ? 'home' : 'login', id: null }, hist = [], cat = 'All', q = '', sheet = null, sArg = null, ctx = null, otpSent = false;
+
+const status = () => S.sub ? 'active' : S.trialLeft > 0 ? 'trial' : 'expired';
+const pro = () => status() !== 'expired';
+const isOn = t => t.level === 'Central' ? S.on.Central : (S.on[t.state] && S.on[t.dist]);
+const SYN = { road: ['road', 'sadak', 'pcc', 'nh', 'resurfacing'], sadak: ['road', 'sadak', 'pcc', 'nh'], building: ['building', 'bhawan', 'construction', 'renovation'], bhawan: ['bhawan', 'building'],
+  bijli: ['electrical', 'light', 'substation', 'cctv', 'cable'], light: ['light', 'led'], pani: ['nal', 'pipeline', 'water', 'drain'], supply: ['supply'], nali: ['drain'], computer: ['computer'] };
+const STOP = ['me', 'ka', 'ki', 'ke', 'tender', 'tenders', 'dikhao', 'chahiye', 'hai', 'wala', 'wale', 'ke', 'liye', 'sab', 'saare', 'ko', 'in', 'of', 'the', 'aur', 'batao'];
+const match = t => { if (!q.trim()) return true;
+  const hay = (t.title + ' ' + t.dept + ' ' + t.dist + ' ' + t.state + ' ' + t.cat + ' ' + t.level).toLowerCase();
+  return q.toLowerCase().split(/[^a-z0-9]+/).filter(w => w && !STOP.includes(w)).every(w => hay.includes(w) || (SYN[w] || []).some(s => hay.includes(s))); };
+const feed = () => T.filter(t => (cat === 'All' || t.cat === cat) && match(t)).sort((a, b) => (isOn(b) - isOn(a)) || a.days - b.days);
+const openIds = () => feed().slice(0, 3).map(t => t.id);
+const locked = t => !pro() && !openIds().includes(t.id);
+const elig = t => { const u = S.user, r = [];
+  if (u.cls > t.maxCls) r.push(`Class-${ROM[t.maxCls]} ya upar chahiye, aapka Class-${ROM[u.cls]} hai`);
+  if (u.turnover < t.minTO) r.push(`Min turnover ${rs(t.minTO)} chahiye, aapka ${rs(u.turnover)} hai`);
+  return r; };
+const vdoc = k => S.vault.find(v => v.k === k);
+const ready = v => !!v && v.st === 'locked' && (daysTo(v.e) ?? 1) >= 0;
+const btot = b => b.tx + b.gst;
+const dueAmt = () => S.bills.reduce((x, b) => x + btot(b), 0) - S.rcpts.reduce((x, r) => x + r.amt, 0);
+const fd = iso => iso.split('-').reverse().join('-');
+const addBill = (desc, tx, gstOn) => { const b = { no: 'TC/26-27/' + String(41 + S.bills.length).padStart(3, '0'), d: isoIn(0), desc, tx, gst: gstOn ? Math.round(tx * .18) : 0 }; S.bills.push(b); return b; };
+const addRcpt = (amt, mode, ref) => { const r = { no: 'RC-' + (187 + S.rcpts.length), d: isoIn(0), amt, mode, ref }; S.rcpts.push(r); return r; };
+const ledgerRows = () => { let bal = 0; return [...S.bills.map(b => ({ d: b.d, x: b.no + ' · ' + b.desc, dr: btot(b), cr: 0 })), ...S.rcpts.map(r => ({ d: r.d, x: r.no + ' · Payment (' + r.mode + ')', dr: 0, cr: r.amt }))]
+  .sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : b.dr - a.dr).map(r => (bal += r.dr - r.cr, Object.assign(r, { bal }))); };
+const ledgerTbl = () => `<table class="tbl"><tr><th>Date · Vivaran</th><th class="n">Amount</th><th class="n">Balance</th></tr>${ledgerRows().map(r => `<tr><td><div class="k">${fd(r.d)}</div><div style="font-size:13px">${esc(r.x)}</div></td><td class="n" style="color:${r.dr ? '#B91C1C' : '#047857'};font-weight:600">${r.dr ? rs(r.dr) : '- ' + rs(r.cr)}</td><td class="n"><b>${rs(r.bal)}</b></td></tr>`).join('')}</table>`;
+const readF = (file, cb) => { const m = { name: file.name, size: file.size };
+  if (/^image\//.test(file.type) && file.size < 700000) { const r = new FileReader(); r.onload = () => { if (/^data:image\//.test(r.result)) m.data = r.result; cb(m); }; r.onerror = () => cb(m); r.readAsDataURL(file); } else cb(m); };
+const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB';
+const vstat = v => { if (v.st === 'none') return ['Upload nahi hua', '#475569', '#F1F5F9']; if (v.st === 'pending') return ['Team review pending', '#854D0E', '#FEF9C3']; if (v.st === 'rejected') return ['Reject: ' + (v.note || 'dobara upload karein'), '#991B1B', '#FEE2E2'];
+  const d = daysTo(v.e); return d === null ? ['Verified & locked', '#065F46', '#D1FAE5'] : d < 0 ? ['Locked · Expired', '#991B1B', '#FEE2E2'] : d <= 30 ? ['Locked · ' + d + ' din me expire', '#9A3412', '#FFEDD5'] : ['Locked · valid till ' + v.e.split('-').reverse().join('-'), '#065F46', '#D1FAE5']; };
+const STEPS = ['Documents ready kiye', 'Tender fee jama ki', 'EMD jama kiya', 'Technical bid upload', 'Financial bid (BOQ) upload', 'Final submit + acknowledgement'];
+const APPST = ['Request aayi', 'Team ne contact kiya', 'Documents mil gaye', 'Filing fee paid', 'Bid submit ho gayi', 'Result aaya'];
+const STAFF = ['Ritika', 'Amit', 'Pooja'];
+const ffee = t => t.val < 1e6 ? 1499 : t.val < 5e6 ? 2899 : t.val < 1e7 ? 4999 : 8499;
+const ago = at => { const m = Math.floor((Date.now() - at) / 60000); return m < 1 ? 'abhi' : m < 60 ? m + ' min pehle' : Math.floor(m / 60) + ' ghante pehle'; };
+const appOf = id => S.apps.find(a => a.t === id && a.st < 5);
+const adminN = () => S.apps.filter(a => a.st === 0).length + S.tickets.filter(k => !k.reply).length + S.vault.filter(v => v.st === 'pending').length;
+const logA = (a, x, by) => a.log.push({ at: Date.now(), x, by });
+const missDocs = t => t.docs.filter(([, k]) => !ready(vdoc(k))).map(d => d[0]);
+let aTab = 'dash';
+const trk = id => S.track[id] || (S.track[id] = STEPS.map(() => false));
+const events = () => { const ids = [...new Set([...S.saved, ...T.filter(isOn).map(t => t.id)])], ev = [];
+  ids.forEach(id => { const t = T[id - 1]; if (t.days > 5) ev.push({ d: t.days - 5, ty: 'Pre-bid meeting', t }); ev.push({ d: t.days, ty: 'Bid last date', t }); ev.push({ d: t.days + 2, ty: 'Technical bid opening', t }); });
+  return ev.sort((a, b) => a.d - b.d); };
+const notifs = () => {
+  const n = T.filter(t => isOn(t) && t.isNew).slice(0, 3).map(t => ({ t: `Naya tender: ${t.title}`, s: `${t.dist} · ${rs(t.val)}`, id: t.id }));
+  T.filter(t => t.corr && (isOn(t) || S.saved.includes(t.id))).forEach(t => n.unshift({ t: `Corrigendum: ${t.title}`, s: t.corr[1], id: t.id }));
+  S.saved.map(id => T[id - 1]).filter(t => t.days <= 5).forEach(t => n.unshift({ t: `Last date paas hai: ${t.title}`, s: `Sirf ${t.days} din baaki`, id: t.id }));
+  S.vault.filter(v => { const d = daysTo(v.e); return v.st === 'locked' && d !== null && d <= 30; }).forEach(v => n.unshift({ t: `Document alert: ${v.n}`, s: vstat(v)[0] + ' · renew karwayein', go: 'vault' }));
+  S.vault.filter(v => v.st === 'rejected').forEach(v => n.unshift({ t: `Document reject hua: ${v.n}`, s: v.note || 'Dobara upload karein', go: 'vault' }));
+  if (dueAmt() > 0) n.unshift({ t: `${rs(dueAmt())} due hai`, s: S.remindAt ? 'Team ne payment reminder bheja · ledger dekhein' : 'Bills aur ledger dekhein', go: 'ledger' });
+  S.apps.forEach(a => { const l = a.log[a.log.length - 1]; if (l && l.by === 'team') n.unshift({ t: `APP-${a.no}: ${APPST[a.st]}`, s: l.x, go: 'myapp', id: a.no }); });
+  S.tickets.filter(k => k.reply).forEach(k => n.unshift({ t: `Team ne jawab diya (#${k.no})`, s: k.reply.slice(0, 60), go: 'ask' }));
+  if (status() === 'trial' && S.trialLeft <= 2) n.unshift({ t: `Trial ${S.trialLeft} din me khatam hoga`, s: '₹199/month me sab chalu rakhein', go: 'plan' });
+  if (status() === 'expired') n.unshift({ t: `Aapke ${Math.max(0, T.filter(isOn).length - 3)} tender alerts ruke hue hain`, s: 'Plan lekar dobara chalu karein', go: 'plan' });
+  return n; };
+
+function go(s, id) { hist.push(R); R = { s, id: id ?? null }; sheet = null; render(); const sc = $('.scr'); if (sc) sc.scrollTop = 0; }
+function back() { R = hist.pop() || { s: 'home' }; sheet = null; render(); }
+function toast(m) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = m; $('#app').appendChild(d); setTimeout(() => d.remove(), 2400); }
+const hdr = (title, sub, extra = '') => `<div class="hd"><div class="row"><button class="ib" aria-label="Back" data-a="back">${I('back')}</button><div style="flex:1"><h1>${title}</h1>${sub ? `<div style="font-size:12px;color:#C7D2FE">${sub}</div>` : ''}</div>${extra}</div></div>`;
+const proLock = (txt) => `<button class="card" data-a="plan" style="background:#F8FAFC"><div class="row">${I('lock', 18)}<b>${txt}</b></div><div class="sub">₹199/month plan me unlock karein</div></button>`;
+
+function card(t) {
+  const L = locked(t), hot = t.days <= 3, tr = S.track[t.id], done = tr ? tr.filter(Boolean).length : 0;
+  return `<button class="card" data-a="${L ? 'plan' : 'open'}" data-id="${t.id}">
+  <div class="row sp"><span class="bdg b-${t.level}">${t.level.toUpperCase()} · ${esc(t.level === 'Central' ? t.dept.split(' ')[0] : t.dist)}</span><span class="row" style="gap:5px">${t.corr ? '<span class="bdg b-cor">Corrigendum</span>' : ''}<span class="bdg ${hot ? 'b-hot' : 'b-days'}">${hot ? 'Sirf ' + t.days + ' din' : t.days + ' din'}</span></span></div>
+  <div class="tt">${esc(t.title)}</div><div class="sub">${esc(t.dept)} · ${esc(t.dist)}, ${esc(t.state)}</div>
+  <div class="g3 ${L ? 'blur' : ''}"><div><div class="k">Value</div><div class="v">${rs(t.val)}</div></div><div><div class="k">EMD</div><div class="v">${rs(t.emd)}</div></div><div><div class="k">Last date</div><div class="v">${dt(t.days)}</div></div></div>
+  ${tr && done ? `<div style="margin-top:10px"><div class="row sp k"><span>Bid progress</span><span>${done}/${STEPS.length}</span></div><div class="bar"><i style="width:${done / STEPS.length * 100}%"></i></div></div>` : ''}
+  ${L ? `<span class="lock">${I('lock', 14)}Unlock ₹199</span>` : ''}</button>`;
+}
+function listHTML() {
+  const f = feed(); if (!f.length) return `<div class="empty">Is search/filter me koi tender nahi mila.<br>Doosra shabd try karein, jaise "Patna road" ya "Gaya bijli".</div>`;
+  let h = '', mode = null;
+  f.forEach(t => { const m = isOn(t); if (m !== mode) { h += `<div class="sec">${m ? 'Aapke ON locations ke tender' : 'Baaki tenders'}</div>`; mode = m; } h += card(t); });
+  return h;
+}
+const navBar = a => `<nav class="nav">${[['home','Home','home'],['saved','Saved','save'],['ask','Ask','chat'],['tools','Tools','grid'],['profile','Profile','user']].map(([s,l,i]) => `<button class="${a === s ? 'on' : ''}" data-a="tab" data-s="${s}">${I(i, 22)}${l}</button>`).join('')}</nav>`;
+function strip() {
+  const st = status();
+  if (st === 'active') return `<div class="strip" style="background:#ECFDF5;color:#065F46"><span><b>Pro active</b> · renew ${esc(S.sub)}</span></div>`;
+  if (st === 'trial') return `<button class="strip" data-a="plan" style="background:#FFF7ED;color:#9A3412"><span>Free trial: <b>${S.trialLeft} din baaki</b></span><b>Plan lein ₹199 →</b></button>`;
+  return `<button class="strip" data-a="plan" style="background:#FEE2E2;color:#991B1B"><span><b>Trial khatam ho gaya.</b> Sirf 3 tender khule hain</span><b>Unlock →</b></button>`;
+}
+const waText = t => encodeURIComponent(`*${t.title}*\n${t.dept}, ${t.dist}\nValue: ${rs(t.val)} | EMD: ${rs(t.emd)}\nLast date: ${dt(t.days)}\nTender ID: ${t.tid}\n\nTender-Connect app par dekha`);
+
+const V = {
+login() {
+  return `<div class="hd" style="padding:40px 20px 30px"><div class="row"><div class="logo">TC</div><div class="brand">Tender-Connect</div></div>
+  <h1 style="font-size:26px">Central, State aur Local ke saare sarkari tender, ek app me</h1><div style="color:#C7D2FE;font-size:14px">7 din free. Uske baad sirf ₹199/month.</div></div>
+  <form class="scr" id="lf" style="gap:14px;padding-top:22px">
+   <label class="fld">Firm / contractor ka naam<input id="ln" required placeholder="Jaise: Rakesh Construction" value="Rakesh Construction"></label>
+   <label class="fld">Mobile number<input id="lm" required inputmode="numeric" maxlength="10" placeholder="10 digit mobile" value="9876543210"></label>
+   ${otpSent ? `<label class="fld">OTP (demo: 1234)<input id="lo" inputmode="numeric" maxlength="4" placeholder="4 digit OTP"></label>` : ''}
+   <button class="btn" type="submit">${otpSent ? 'Login karein' : 'OTP bhejein'}</button>
+   <div class="note">Ye demo hai: koi SMS nahi jayega, OTP 1234 daalein.</div></form>`;
+},
+home() {
+  const st = status(), newN = T.filter(t => isOn(t) && t.isNew).length, hot = T.filter(t => isOn(t) && t.days <= 3).length, nc = notifs().length - S.seenN;
+  const ons = [...Object.keys(PLACES).flatMap(s => S.on[s] ? PLACES[s].filter(d => S.on[d]) : []), ...(S.on.Central ? ['Central (All India)'] : [])];
+  const dig = T.filter(isOn).sort((a, b) => b.isNew - a.isNew || a.days - b.days).slice(0, 5);
+  return `<div class="hd"><div class="row sp"><div class="row"><div class="logo">TC</div><div class="brand">Tender-Connect</div></div>
+   <div class="row" style="gap:8px"><button class="demo" data-a="demo">Demo</button><button class="ib" aria-label="Notifications" data-a="go" data-s="notifs">${I('bell')}${nc > 0 ? `<span class="dot">${nc}</span>` : ''}</button></div></div>
+   <div><div style="font-size:13px;color:#C7D2FE">Namaste, ${esc(S.user.name)}</div><h1 style="margin-top:3px">Aaj aapke area me ${newN} naye tender${st === 'expired' ? ', aap sirf 3 dekh pa rahe ho' : ''}</h1></div>
+   <label class="srch">${I('search', 18)}<input id="q" aria-label="Search tenders" placeholder="Jaise: Patna me road ka tender" value="${esc(q)}"><button class="mic" type="button" aria-label="Bolke search karein" data-a="voice">${I('mic', 18)}</button></label></div>
+  <div class="scr">${strip()}
+   ${dueAmt() > 0 ? `<button class="strip" data-a="go" data-s="ledger" style="background:#FEF2F2;color:#991B1B"><span><b>${rs(dueAmt())} due</b> hai aapke hisab me</span><b>Ledger →</b></button>` : ''}
+   ${S.apps.filter(a => a.st < 5).length ? `<button class="strip" data-a="go" data-s="myapps" style="background:#EEF2FF;color:#1E3A8A"><span>Aapki <b>${S.apps.filter(a => a.st < 5).length} tender application</b> chal rahi hai</span><b>Dekhein →</b></button>` : ''}
+   ${st === 'expired' && hot ? `<div class="strip" style="background:#FEE2E2;color:#991B1B">${I('warn', 18)}<b style="flex:1">${hot} tender ki last date 3 din me hai</b></div>` : ''}
+   ${!q && dig.length ? `<div class="row sp"><h2>Aaj ke top ${dig.length} tender aapke liye</h2></div><div class="dg">${dig.map(t => `<button class="mini" data-a="${locked(t) ? 'plan' : 'open'}" data-id="${t.id}"><span class="bdg ${t.days <= 3 ? 'b-hot' : 'b-days'}">${t.days} din</span><div style="font-weight:600;font-size:13px;margin-top:6px;line-height:1.3">${esc(t.title)}</div><div class="sub ${locked(t) ? 'blur' : ''}">${esc(t.dist)} · ${lakh(t.val)}</div></button>`).join('')}</div>` : ''}
+   <div class="row sp"><div class="row" style="gap:6px;color:#1E3A8A;font-size:13px;font-weight:700">${I('pin', 16)}Aapke ON locations</div><button class="chip" style="height:32px" data-a="tab" data-s="profile">Edit</button></div>
+   <div class="row wr" style="gap:6px">${ons.length ? ons.map(o => `<span class="loc">${esc(o)}</span>`).join('') : '<span class="sub">Koi location ON nahi hai. Profile me ON karein.</span>'}</div>
+   <div class="chips">${['All','Civil','Electrical','Supply'].map(c => `<button class="chip ${c === cat ? 'on' : ''}" data-a="cat" data-c="${c}">${c}</button>`).join('')}</div>
+   <div id="list" style="display:flex;flex-direction:column;gap:12px">${listHTML()}</div></div>${navBar('home')}`;
+},
+detail() {
+  const t = T[R.id - 1], sv = S.saved.includes(t.id), full = pro(), e = elig(t), tr = trk(t.id), done = tr.filter(Boolean).length;
+  const vmiss = missDocs(t).length;
+  return `<div class="hd"><div class="row sp"><button class="ib" aria-label="Back" data-a="back">${I('back')}</button>
+   <div class="row" style="gap:8px"><a class="ib" aria-label="WhatsApp par share karein" href="https://wa.me/?text=${waText(t)}" target="_blank" rel="noopener">${I('share')}</a>
+   <button class="ib" aria-label="${sv ? 'Remove from saved' : 'Save tender'}" data-a="save" data-id="${t.id}" style="${sv ? 'background:#F97316;color:#13235B' : ''}">${I('save', 20, sv ? 'currentColor' : 'none')}</button></div></div>
+   <div class="row" style="gap:6px"><span class="bdg b-${t.level}">${t.level.toUpperCase()} · ${esc(t.state)}</span><span class="bdg" style="background:#FED7AA;color:#13235B">${t.cat.toUpperCase()}</span></div>
+   <h1>${esc(t.title)}</h1><div style="font-size:13px;color:#C7D2FE">${esc(t.dept)} · Tender ID ${t.tid}</div></div>
+  <div class="scr">
+   ${t.corr ? `<div class="card" style="background:#FEF9C3;border:1px solid #FDE047"><div style="font-weight:700;color:#854D0E;font-size:13px">Corrigendum aaya hai</div><div style="font-size:13px;color:#713F12;margin-top:3px">${esc(t.corr[1])} Purani date ${dt(t.days - t.corr[0])}, nayi date ${dt(t.days)}.</div></div>` : ''}
+   <div class="card" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px">
+    ${[['Value', rs(t.val)], ['EMD', rs(t.emd)], ['Last date', dt(t.days)], ['Location', t.dist], ['Tender fee', rs(t.fee)], ['Baaki din', t.days + ' din']].map(([k, v]) => `<div><div class="k">${k}</div><div class="v" style="${k === 'Last date' && t.days <= 3 ? 'color:#B91C1C' : ''}">${esc(v)}</div></div>`).join('')}</div>
+   <div class="card" style="background:#EEF2FF"><div style="font-size:13px;font-weight:700;color:#3730A3;margin-bottom:5px">AI Summary</div>
+    <div style="font-size:14px">${full ? esc(t.sum) + ` Class-${ROM[t.maxCls]} ya upar ka registration aur min ${rs(t.minTO)} turnover chahiye.` : esc(t.sum.split('.')[0]) + '… <b>subscribe karke poora padhein</b>'}</div></div>
+   ${full ? (e.length ? `<div class="card" style="background:#FEF2F2;border:1px solid #FECACA"><div class="row" style="color:#991B1B">${I('no', 22)}<b>Aap abhi eligible nahi ho</b></div><div style="font-size:13px;color:#991B1B;margin-top:6px">${e.map(esc).join('<br>')}</div><button class="btn sm ghost" style="margin-top:10px" data-a="post" data-id="${t.id}">JV partner dhundhein</button></div>`
+      : `<div class="card" style="background:#ECFDF5;border:1px solid #A7F3D0"><div class="row" style="color:#065F46">${I('ok', 22)}<div><b>Aap eligible ho</b><div style="font-size:12px">Aapke profile ke class aur turnover se match</div></div></div></div>`) : proLock('Eligibility, L1 analysis, NIT reader aur BOQ calculator locked')}
+   ${full ? `
+   <div class="card"><h2>Past results / L1 analysis<span class="pro">PRO</span></h2>
+    <div class="row" style="gap:12px;margin:10px 0 6px"><div style="font:700 30px 'Space Grotesk',sans-serif;color:var(--blue)">${t.l1}%</div><div style="font-size:13px;color:#334155">Is tarah ke kaam me L1 aamtaur pe estimate se itna neeche gaya. Average ${t.bids} bidders aaye.</div></div>
+    <table class="tbl"><tr><th>Pichhla tender</th><th class="n">Estimate</th><th class="n">L1</th></tr>${t.past.map(p => `<tr><td><div style="font-weight:600">${esc(p.w)}</div><div class="k">${p.m} ${p.y}</div></td><td class="n">${lakh(p.est)}</td><td class="n"><b>${lakh(p.l1)}</b><div class="k">-${p.p}%</div></td></tr>`).join('')}</table></div>
+   <div class="card"><h2>Competitors is department me<span class="pro">PRO</span></h2>
+    ${t.comp.map(c => `<div class="li"><div><div style="font-weight:600;font-size:14px">${esc(c.n)}</div><div class="k">Pichhle 2 saal me ${c.w} tender jeete</div></div><div style="text-align:right"><b>-${c.p}%</b><div class="k">avg quote</div></div></div>`).join('')}</div>
+   <div class="card"><h2>AI NIT reader: risk clauses<span class="pro">PRO</span></h2>
+    ${t.nit.map(([k, v, l, tip]) => `<div class="flag"><span class="fd" style="background:${l === 'r' ? '#DC2626' : l === 'a' ? '#F59E0B' : '#16A34A'}"></span><div><b>${k}:</b> ${esc(v)}<div class="k" style="font-size:12px">${esc(tip)}</div></div></div>`).join('')}
+    <div class="note" style="text-align:left;margin-top:6px">Laal = zyada risk, peela = dhyan dein, hara = theek</div></div>
+   <div class="card"><div class="row sp"><h2>Documents chahiye</h2><span class="bdg ${vmiss ? 'b-days' : 'b-Central'}">${vmiss ? vmiss + ' missing' : 'Sab ready'}</span></div><div style="font-size:14px;color:#334155;line-height:1.75;margin-top:6px">${t.docs.map(d => '• ' + esc(d[0])).join('<br>')}</div>
+    <button class="btn sm ghost" style="margin-top:10px" data-a="go" data-s="bidpack" data-id="${t.id}">Vault se bid pack banayein</button></div>` : ''}
+   <div class="tl">
+    <button class="tool" data-a="${full ? 'go' : 'plan'}" data-s="boq" data-id="${t.id}"><span class="ti" style="background:#EEF2FF;color:#1D4ED8">${I('calc')}</span><b style="font-size:14px">BOQ calculator</b><span class="k">Cost, quote aur profit</span></button>
+    <button class="tool" data-a="go" data-s="track" data-id="${t.id}"><span class="ti" style="background:#ECFDF5;color:#047857">${I('list')}</span><b style="font-size:14px">Bid tracker</b><span class="k">${done}/${STEPS.length} steps done</span></button>
+    <button class="tool" data-a="svc" data-k="bg" data-id="${t.id}"><span class="ti" style="background:#FFF7ED;color:#C2410C">${I('hand')}</span><b style="font-size:14px">EMD / BG arrange</b><span class="k">EMD ${rs(t.emd)}</span></button>
+    <button class="tool" data-a="post" data-id="${t.id}"><span class="ti" style="background:#F5F3FF;color:#6D28D9">${I('team')}</span><b style="font-size:14px">JV / Subcontract</b><span class="k">Partner dhundhein</span></button>
+   </div>
+  </div>
+  <div class="foot"><button class="btn ghost" data-a="ask" data-id="${t.id}">Ask about tender</button>${appOf(t.id) ? `<button class="btn" data-a="go" data-s="myapp" data-id="${appOf(t.id).no}">Application dekhein</button>` : `<button class="btn o" data-a="apply" data-id="${t.id}">Apply tender</button>`}</div>`;
+},
+boq() {
+  const t = T[R.id - 1], st = S.boq[t.id] || (S.boq[t.id] = { pct: t.l1, cost: t.boq.map(b => +(b.r * .82).toFixed(2)) });
+  const quote = t.val * (1 - st.pct / 100), cost = t.boq.reduce((s, b, i) => s + b.q * st.cost[i], 0), prof = quote - cost, m = quote ? prof / quote * 100 : 0;
+  return `${hdr('BOQ calculator', esc(t.title))}
+  <div class="scr">
+   <div class="card" style="background:${prof >= 0 ? '#ECFDF5' : '#FEF2F2'}"><div class="g3" style="border:0;margin:0;padding:0">
+    <div><div class="k">Aapka quote</div><div class="v" id="bq">${lakh(quote)}</div></div><div><div class="k">Aapki lagat</div><div class="v" id="bc">${lakh(cost)}</div></div>
+    <div><div class="k">Profit</div><div class="v" id="bp" style="color:${prof >= 0 ? '#065F46' : '#B91C1C'}">${lakh(prof)} (${m.toFixed(1)}%)</div></div></div></div>
+   <div class="card"><label class="fld">Estimate se kitna % neeche quote karenge?<input id="bpct" inputmode="decimal" value="${st.pct}"></label>
+    <div class="sub" style="margin-top:6px">Pichhle similar tenders me L1 average <b>-${t.l1}%</b> raha. Estimate ${rs(t.val)}.</div></div>
+   <div class="card boq"><h2 style="margin-bottom:6px">Item-wise lagat</h2><div class="sub" style="margin:-4px 0 8px">Har item pe apni lagat rate daalein (₹ per unit)</div>
+    <table class="tbl"><tr><th>Item</th><th class="n">Dept rate</th><th class="n">Aapki rate</th></tr>
+    ${t.boq.map((b, i) => `<tr><td><div style="font-weight:600">${esc(b.n)}</div><div class="k">${b.q.toLocaleString('en-IN')} ${b.u}</div></td><td class="n">${rs(b.r)}</td><td class="n"><input aria-label="Aapki rate ${esc(b.n)}" data-boq="${i}" inputmode="decimal" value="${st.cost[i]}"></td></tr>`).join('')}</table></div>
+   <div class="note">Dept rate aur quantity sample BOQ se hain. Asli app me tender ka BOQ file padh ke bharega.</div></div>`;
+},
+track() {
+  const t = T[R.id - 1], tr = trk(t.id), done = tr.filter(Boolean).length;
+  return `${hdr('Bid tracker', esc(t.title))}
+  <div class="scr"><div class="card"><div class="row sp"><b>${done} / ${STEPS.length} steps poore</b><span class="bdg ${t.days <= 3 ? 'b-hot' : 'b-days'}">Last date ${dt(t.days)}</span></div><div class="bar" style="margin-top:10px"><i style="width:${done / STEPS.length * 100}%"></i></div></div>
+   <div class="card" style="padding:4px 14px">${STEPS.map((s, i) => `<div class="li"><div><div style="font-weight:600;font-size:14px;${tr[i] ? 'text-decoration:line-through;color:#64748B' : ''}">${i + 1}. ${s}</div>${i === 2 ? `<div class="k">EMD ${rs(t.emd)}</div>` : i === 1 ? `<div class="k">Fee ${rs(t.fee)}</div>` : ''}</div><button class="tog ${tr[i] ? 'on' : ''}" aria-label="${s} ${tr[i] ? 'done' : 'pending'}" data-a="step" data-id="${t.id}" data-k="${i}"><span></span></button></div>`).join('')}</div>
+   ${done === STEPS.length ? `<div class="sys" style="align-self:stretch">Bid submit ho gayi! Opening date ${dt(t.days + 2)} ka reminder aapko milega.</div>` : `<button class="btn o" data-a="apply" data-id="${t.id}">Apply tender: team se bharwayein</button>`}</div>`;
+},
+bidpack() {
+  const t = T[R.id - 1], rows = t.docs.map(([n, k]) => { const v = vdoc(k); return { n, k, st: ready(v) ? 'ok' : !v || v.st === 'none' ? 'miss' : v.st === 'locked' ? 'exp' : v.st, v }; });
+  const ok = rows.filter(r => r.st === 'ok').length, lbl = { ok: 'Verified & locked: tender me use hoga', miss: 'Vault me nahi hai', exp: 'Expire ho gaya, renew karwayein', pending: 'Upload hua, team review baaki', rejected: 'Team ne reject kiya' };
+  return `${hdr('Bid pack', esc(t.title))}
+  <div class="scr"><div class="card" style="background:${ok === rows.length ? '#ECFDF5' : '#FFF7ED'}"><b>${ok} / ${rows.length} documents ready</b><div class="sub">Sirf team ke verify karke lock kiye documents bid me lagte hain</div></div>
+   <div class="card" style="padding:4px 14px">${rows.map(r => `<div class="li"><div class="row" style="gap:8px;align-items:flex-start"><span style="color:${r.st === 'ok' ? '#047857' : r.st === 'pending' ? '#A16207' : '#B91C1C'}">${I(r.st === 'ok' ? 'ok' : 'no', 20)}</span><div><div style="font-weight:600;font-size:14px">${esc(r.n)}</div><div class="k">${lbl[r.st]}</div></div></div>
+    ${['miss', 'exp'].includes(r.st) ? `<button class="chip" style="height:34px" data-a="${['dsc', 'to', 'reg'].includes(r.k) ? 'svc' : 'go'}" data-k="${r.k}" data-s="vault">${['dsc', 'to', 'reg'].includes(r.k) ? 'Banwayein' : 'Upload'}</button>` : ''}</div>`).join('')}</div>
+   ${ok === rows.length ? `<button class="btn" data-a="packready">Bid pack ready: team ko bhejein</button>` : `<button class="btn ghost" data-a="go" data-s="vault">Document vault kholein</button>`}</div>`;
+},
+saved() {
+  const L = S.saved.map(id => T[id - 1]).sort((a, b) => a.days - b.days);
+  return `<div class="hd"><h1>Saved tenders</h1><div style="font-size:13px;color:#C7D2FE">Last date ke hisaab se, sabse paas wala upar</div></div>
+  <div class="scr">${L.length ? L.map(card).join('') : `<div class="empty">Abhi koi tender save nahi kiya.<br>Tender kholke upar save button dabayein.</div>`}</div>${navBar('saved')}`;
+},
+ask() {
+  const t = ctx ? T[ctx - 1] : null;
+  const msgs = S.chat.map(m => m.f === 'me' ? `<div class="msg me">${esc(m.x)}</div>`
+    : m.f === 'sys' ? `<div class="sys">${esc(m.x)}</div>`
+    : `<div class="msg ${m.f}"><div class="who">${m.f === 'ai' ? 'AI Assistant' : 'Tender-Connect Team · ' + esc(m.n || 'Ritika')}</div>${esc(m.x)}${m.esc ? `<button class="btn o sm" style="margin-top:10px" data-a="escalate">Team se baat karein (Free)</button>` : ''}</div>`).join('');
+  return `<div class="hd" style="padding-bottom:14px"><div class="row"><div style="flex:1"><h1 style="font-size:19px">Ask about Tender</h1><div style="font-size:12px;color:#86EFAC;font-weight:600">AI turant jawab · Team support sabke liye free</div></div>${S.chat.length ? `<button class="chip" style="height:34px" data-a="clearchat">Nayi chat</button>` : ''}</div>
+   <div style="background:rgba(255,255,255,.12);border-radius:10px;padding:8px 12px;font-size:12px;font-weight:600">${t ? 'Tender: ' + esc(t.title) : 'General sawaal (koi tender kholke "Ask" dabayein)'}</div></div>
+  <div class="scr" id="cs">${msgs || `<div class="empty">Kuch bhi poochein: eligibility, EMD, documents, last date, L1, risk, DSC…<br>AI jawab na de paye to team free me madad karegi.</div>`}</div>
+  <div style="background:#fff;border-top:1px solid var(--line);padding:10px 16px 12px;display:flex;flex-direction:column;gap:8px;flex:none">
+   <div class="chips">${['Kya main eligible hoon?', 'Kitna quote karun?', 'Risk kya hai?', 'EMD kitna hai?', 'Documents list', 'JV me bhar sakte hain?'].map(s => `<button class="chip" style="height:32px;font-size:12px" data-a="quick">${s}</button>`).join('')}</div>
+   <form class="row" id="cf" style="gap:8px"><label class="srch" style="flex:1;background:#F1F5F9;padding-right:14px"><input id="ci" aria-label="Your question" placeholder="Tender ke baare me poochein…" autocomplete="off"></label><button class="ib" style="background:var(--blue);width:48px;height:46px" aria-label="Send">${I('send')}</button></form></div>${navBar('ask')}`;
+},
+tools() {
+  const vx = S.vault.filter(v => { const d = daysTo(v.e); return v.st !== 'locked' || (d !== null && d <= 30); }).length, du = dueAmt(), ev = events().filter(e => e.d >= 0 && e.d <= 7).length;
+  const myA = S.apps.filter(a => a.st < 5).length;
+  const T2 = [['myapps', 'Meri applications', myA + ' chal rahi', 'list', '#FEE2E2', '#B91C1C'], ['ledger', 'Hisab / Ledger', du > 0 ? rs(du) + ' due' : 'Koi due nahi', 'calc', '#ECFDF5', '#047857'], ['vault', 'Document vault', vx ? vx + ' document alert' : 'Sab documents ek jagah', 'file', '#EEF2FF', '#1D4ED8'], ['cal', 'Tender calendar', ev + ' events is hafte', 'cal', '#ECFDF5', '#047857'],
+    ['partners', 'JV / Subcontract', S.posts.length + ' active posts', 'team', '#F5F3FF', '#6D28D9'], ['services', 'Services', 'DSC, bid filing, registration', 'tool', '#FFF7ED', '#C2410C'],
+    ['rates', 'Material rates', 'Cement, sariya, bitumen', 'chart', '#FEF9C3', '#854D0E'], ['teamacc', 'Team account', S.team.length + ' members', 'user', '#F1F5F9', '#334155']];
+  return `<div class="hd"><h1>Tools</h1><div style="font-size:13px;color:#C7D2FE">Tender jeetne aur kaam aasaan karne ke liye</div></div>
+  <div class="scr"><div class="tl">${T2.map(([s, n, d, i, bg, c]) => `<button class="tool" data-a="go" data-s="${s}"><span class="ti" style="background:${bg};color:${c}">${I(i)}</span><b style="font-size:14px">${n}</b><span class="k">${esc(d)}</span></button>`).join('')}</div>
+   <div class="card" style="background:#13235B;color:#fff"><b>EMD ya Bank Guarantee ke liye paisa chahiye?</b><div style="font-size:13px;color:#C7D2FE;margin:4px 0 10px">Partner bank/NBFC se BG aur working capital, team arrange karegi.</div><button class="btn o sm" data-a="svc" data-k="bg">Request karein</button></div></div>${navBar('tools')}`;
+},
+vault() {
+  const opt = [['elic', 'Electrical contractor licence'], ['oem', 'OEM / dealer authorisation'], ['exp2', 'Work completion certificate'], ['lab', 'Labour licence'], ['epf', 'EPF / ESIC registration'], ['oth', 'Other']];
+  return `${hdr('Document vault', 'Aap upload karein, team verify karke lock karegi')}
+  <div class="scr"><div class="card" style="background:#EEF2FF;font-size:13px;color:#1E3A8A">${I('lock', 14)} <b>Locked</b> document team ne verify kiye hain. Inhe aap sirf dekh sakte hain, aur yahi har tender me lagenge.</div>
+   <div class="card" style="padding:4px 14px">${S.vault.map((v, i) => { const [st, c, bg] = vstat(v), d = daysTo(v.e), lockedOld = v.st === 'locked' && d !== null && d <= 30;
+    return `<div class="li"><div><div style="font-weight:600;font-size:14px">${v.st === 'locked' ? `<span style="color:#1E3A8A">${I('lock', 13)}</span> ` : ''}${esc(v.n)}</div><span class="bdg" style="background:${bg};color:${c};margin-top:4px;white-space:normal">${esc(st)}</span>${v.file ? `<div class="k" style="margin-top:3px">${esc(v.file.name)} · ${v.by === 'team' ? 'Team ne upload kiya' : 'Aapne upload kiya'}</div>` : ''}</div>
+     <div class="row" style="gap:6px;flex:none">${v.file ? `<button class="chip" style="height:34px" data-a="vview" data-id="${i}">View</button>` : ''}
+     ${v.st === 'locked' ? (lockedOld ? `<label class="chip" style="height:34px;display:flex;align-items:center;cursor:pointer">Naya<input type="file" accept="image/*,.pdf" data-vup="${i}" style="position:absolute;width:1px;height:1px;opacity:0"></label>` : '')
+      : `<label class="chip" style="height:34px;display:flex;align-items:center;cursor:pointer;${v.st === 'pending' ? '' : 'background:#1D4ED8;color:#fff;border-color:#1D4ED8'}">${v.st === 'pending' ? 'Badlein' : 'Upload'}<input type="file" accept="image/*,.pdf" data-vup="${i}" style="position:absolute;width:1px;height:1px;opacity:0"></label>`}</div></div>`; }).join('')}</div>
+   <form class="card" id="vf" style="display:flex;flex-direction:column;gap:10px"><h2>Naya document upload karein</h2>
+    <label class="fld">Document<select id="vk">${opt.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
+    <label class="fld">Expiry date (agar ho)<input id="ve" type="date"></label>
+    <label class="fld">File (photo / PDF)<input id="vfile" type="file" accept="image/*,.pdf" required style="padding-top:10px"></label>
+    <button class="btn" type="submit">Upload karein (team review karegi)</button></form>
+   <div class="note">Demo me file aapke browser me hi rehti hai. Asli app me secure cloud par save hogi.</div></div>`;
+},
+ledger() {
+  const du = dueAmt(), billed = S.bills.reduce((x, b) => x + btot(b), 0), paid = S.rcpts.reduce((x, r) => x + r.amt, 0);
+  return `${hdr('Hisab / Ledger', 'Aapke bills, payments aur due')}
+  <div class="scr"><div class="card" style="background:${du > 0 ? '#FEF2F2' : '#ECFDF5'}"><div class="g3" style="border:0;margin:0;padding:0"><div><div class="k">Kul bill</div><div class="v">${rs(billed)}</div></div><div><div class="k">Paid</div><div class="v">${rs(paid)}</div></div><div><div class="k">Due</div><div class="v" style="color:${du > 0 ? '#B91C1C' : '#047857'}">${rs(du)}</div></div></div>
+    ${du > 0 ? `<button class="btn o sm" style="margin-top:12px" data-a="paydue">${rs(du)} pay karein (demo)</button>` : '<div class="sub" style="margin-top:8px">Koi due nahi. Dhanyavaad!</div>'}</div>
+   <h2>Bills</h2>${S.bills.slice().reverse().map(b => `<button class="card" data-a="bill" data-id="${S.bills.indexOf(b)}"><div class="row sp"><b>${esc(b.no)}</b><b>${rs(btot(b))}</b></div><div class="sub">${fd(b.d)} · ${esc(b.desc)}</div></button>`).join('')}
+   <h2>Ledger</h2><div class="card">${ledgerTbl()}</div><div class="note">Ye hisab aapki filing team maintain karti hai. Aap sirf dekh sakte hain.</div></div>`;
+},
+cal() {
+  const ev = events(); let h = '', last = null;
+  ev.forEach(e => { if (e.d < 0) return; if (e.d !== last) { h += `<div class="sec">${e.d === 0 ? 'AAJ · ' : e.d === 1 ? 'KAL · ' : ''}${dtl(e.d).toUpperCase()}</div>`; last = e.d; }
+    h += `<button class="card" data-a="${locked(e.t) ? 'plan' : 'open'}" data-id="${e.t.id}" style="padding:12px 14px"><div class="row sp"><span class="bdg ${e.ty === 'Bid last date' ? 'b-hot' : e.ty === 'Pre-bid meeting' ? 'b-State' : 'b-Central'}">${e.ty}</span><span class="k">${esc(e.t.dist)}</span></div><div style="font-weight:600;font-size:14px;margin-top:6px">${esc(e.t.title)}</div></button>`; });
+  return `${hdr('Tender calendar', 'Saved + aapke ON area ke tender')}
+  <div class="scr"><button class="btn ghost sm" data-a="calsync">Phone calendar se jodein</button>${h || '<div class="empty">Koi event nahi.</div>'}</div>`;
+},
+partners() {
+  return `${hdr('JV / Subcontract', 'Bade tender ke liye partner, chhote kaam ke liye subcontract')}
+  <div class="scr"><button class="btn o" data-a="post">+ Nayi post daalein</button>
+   ${S.posts.slice().reverse().map((p, ri) => { const i = S.posts.length - 1 - ri, sent = S.interest.includes(i), mine = p.mine; return `<div class="card"><div class="row sp"><span class="bdg ${p.ty.startsWith('JV') ? 'b-State' : p.ty.includes('dena') ? 'b-Local' : 'b-Central'}">${esc(p.ty)}</span>${mine ? '<span class="k">Aapki post</span>' : ''}</div>
+    <div style="font-weight:600;font-size:14px;margin-top:8px">${esc(p.by)}</div>${p.t ? `<div class="sub">Tender: ${esc(T[p.t - 1].title)}</div>` : ''}<div style="font-size:14px;margin-top:6px">${esc(p.x)}</div>
+    ${mine ? '' : `<button class="btn sm ${sent ? 'ghost' : ''}" style="margin-top:10px" data-a="interest" data-id="${i}" ${sent ? 'disabled' : ''}>${sent ? 'Interest bhej diya ✓' : 'Interest bhejein'}</button>`}</div>`; }).join('')}</div>`;
+},
+services() {
+  return `${hdr('Services', 'Aapki firm ki team ye kaam karegi')}
+  <div class="scr">${SVC.map(([k, n, d, p]) => `<div class="card"><div class="row sp" style="align-items:flex-start"><div><b style="font-size:15px">${n}</b><div class="sub">${d}</div></div><b style="white-space:nowrap">${p ? rs(p) : 'Free quote'}</b></div><button class="btn sm ghost" style="margin-top:10px" data-a="svc" data-k="${k}">Request karein</button></div>`).join('')}
+   <div class="note">Rates sample hain, aap apne hisaab se rakhenge.</div></div>`;
+},
+rates() {
+  const m = MULT[S.mdist] || 1;
+  return `${hdr('Material rates', 'District-wise market rate (sample)')}
+  <div class="scr"><div class="chips">${Object.keys(MULT).map(d => `<button class="chip ${d === S.mdist ? 'on' : ''}" data-a="mdist" data-k="${d}">${d}</button>`).join('')}</div>
+   <div class="card"><table class="tbl"><tr><th>Material</th><th class="n">Rate</th><th class="n">Is hafte</th></tr>
+    ${MAT.map(([n, u, r], i) => { const ch = +((hr(i + 1, Object.keys(MULT).indexOf(S.mdist)) - .45) * 4).toFixed(1); return `<tr><td><b>${n}</b><div class="k">per ${u}</div></td><td class="n"><b>${rs(r * m)}</b></td><td class="n" style="color:${ch > 0 ? '#B91C1C' : '#047857'};font-weight:700">${ch > 0 ? '▲' : '▼'} ${Math.abs(ch)}%</td></tr>`; }).join('')}</table></div>
+   <button class="btn ghost" data-a="svc" data-k="mat">${esc(S.mdist)} ke supplier se rate mangwayein</button>
+   <div class="note">Rates demo ke liye hain. Asli app me roz local dealers aur govt rate lists se update honge.</div></div>`;
+},
+teamacc() {
+  return `${hdr('Team account', 'Munshi ya accountant bhi login kar sakein')}
+  <div class="scr"><div class="card" style="padding:4px 14px">${S.team.map((m, i) => `<div class="li"><div><div style="font-weight:600;font-size:14px">${esc(m.n)}</div><div class="k">${esc(m.r)}${m.m ? ' · +91 ' + esc(m.m) : ''}</div></div>${i ? `<button class="chip" style="height:34px" data-a="tdel" data-id="${i}">Hatayein</button>` : '<span class="bdg b-Central">Owner</span>'}</div>`).join('')}</div>
+   <form class="card" id="tf" style="display:flex;flex-direction:column;gap:10px"><h2>Member add karein</h2>
+    <label class="fld">Naam<input id="tn" required placeholder="Jaise: Ramesh"></label><label class="fld">Mobile<input id="tm" required inputmode="numeric" maxlength="10" placeholder="10 digit"></label>
+    <label class="fld">Role<select id="tr"><option>Munshi</option><option>Accountant</option><option>Site engineer</option></select></label>
+    <div class="sub">Munshi/engineer: tender dekh, save aur tracker update kar sakte hain. Accountant: documents aur EMD. Payment sirf owner.</div>
+    <button class="btn" type="submit">Invite bhejein</button></form></div>`;
+},
+profile() {
+  const u = S.user, tg = (k, l, s) => `<div class="li"><div><div style="font-weight:600;font-size:14px">${esc(l)}</div>${s ? `<div class="k">${esc(s)}</div>` : ''}</div><button class="tog ${S.on[k] ? 'on' : ''}" aria-label="${esc(l)} ${S.on[k] ? 'on' : 'off'}" data-a="tog" data-k="${esc(k)}"><span></span></button></div>`;
+  const cnt = f => T.filter(f).length + ' sample tender';
+  return `<div class="hd"><div class="row"><div class="logo" style="width:52px;height:52px;border-radius:26px;font-size:18px">${esc(u.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase())}</div>
+   <div><div style="font-weight:700;font-size:17px">${esc(u.name)}</div><div style="font-size:12px;color:#C7D2FE">+91 ${esc(u.mobile)} · Class-${ROM[u.cls]} · ${rs(u.turnover)}</div></div></div></div>
+  <div class="scr">${strip()}
+   <h2>Tender locations</h2><div class="sub" style="margin-top:-8px">Jo ON hai, uske tender aapke feed me sabse upar dikhenge</div>
+   <div class="card" style="padding:4px 14px">${tg('Central', 'Central Govt (All India)', cnt(t => t.level === 'Central'))}${Object.keys(PLACES).map(s => tg(s, s, cnt(t => t.state === s && t.level !== 'Central'))).join('')}</div>
+   ${Object.keys(PLACES).filter(s => S.on[s]).map(s => `<div class="sec">${esc(s.toUpperCase())} KE DISTRICTS</div><div class="card" style="padding:4px 14px">${PLACES[s].map(d => tg(d, d, cnt(t => t.dist === d && t.level !== 'Central'))).join('')}</div>`).join('')}
+   <h2>Business details</h2><div class="sub" style="margin-top:-8px">Isi se "Aap eligible ho ya nahi" check hota hai</div>
+   <div class="card" style="display:flex;flex-direction:column;gap:12px">
+    <label class="fld">Firm ka naam<input id="pn" value="${esc(u.name)}"></label>
+    <label class="fld">Registration class<select id="pc">${[1,2,3,4,5].map(c => `<option value="${c}" ${c === u.cls ? 'selected' : ''}>Class-${ROM[c]}</option>`).join('')}</select></label>
+    <label class="fld">Saalana turnover (₹)<input id="pt" inputmode="numeric" value="${u.turnover}"></label></div>
+   <h2>Alerts</h2><div class="card" style="padding:4px 14px">
+    ${[['push', 'App notification', 'Naya tender, corrigendum, last date'], ['wa', 'WhatsApp alerts', 'Aapke area ke naye tender'], ['digest', 'Subah ka digest', 'Roz 8 baje "Aaj ke top 5 tender"']].map(([k, l, s]) => `<div class="li"><div><div style="font-weight:600;font-size:14px">${l}</div><div class="k">${s}</div></div><button class="tog ${S.alerts[k] ? 'on' : ''}" aria-label="${l}" data-a="alert" data-k="${k}"><span></span></button></div>`).join('')}</div>
+   <button class="btn ghost" data-a="go" data-s="teamacc">Team account manage karein</button><button class="btn ghost" style="color:#64748B;border-color:#CBD5E1" data-a="logout">Logout</button></div>${navBar('profile')}`;
+},
+plan() {
+  const st = status();
+  return `<div class="hd" style="padding-bottom:22px"><div class="row sp"><span style="font-size:13px;font-weight:700;color:#FDBA74">TENDER-CONNECT PRO</span><button class="ib" aria-label="Close" data-a="back">${I('x')}</button></div>
+   <h1 style="font-size:27px">${st === 'active' ? 'Aapka Pro plan chalu hai' : 'Ab ek bhi tender miss nahi hoga'}</h1></div>
+  <div class="scr"><div class="card" style="padding:18px"><div class="row" style="align-items:baseline;gap:6px"><span style="font:700 40px 'Space Grotesk',sans-serif">₹199</span><span style="color:var(--mut)">/ month</span><span class="bdg b-days" style="margin-left:auto">₹7 per din</span></div>
+   <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;font-size:14px">${['Central, State aur Local, saare tender unlimited', 'Value, EMD, last date aur documents ki poori detail', 'AI summary, eligibility check aur NIT risk reader', 'Past results: L1 kitne % neeche gaya, competitors', 'BOQ calculator: quote aur profit', 'Naye tender, corrigendum aur deadline alerts'].map(f => `<div class="row" style="align-items:flex-start"><span style="color:#047857">${I('ok', 18)}</span>${f}</div>`).join('')}</div></div>
+   <div class="card" style="background:#FFF7ED;border:1px dashed #FDBA74;font-size:13px"><b style="color:#9A3412">Team support hamesha free</b>, plan ho ya na ho. Tender bharne, DSC ya documents me madad ke liye kabhi bhi poochein.</div>
+   ${st === 'active' ? `<div class="card" style="background:#ECFDF5;color:#065F46;font-weight:600">Next renewal: ${esc(S.sub)}</div>` : `<button class="btn o" style="min-height:54px;font-size:16px" data-a="pay">₹199 pay karein (UPI / Card)</button><div class="note">Har mahine auto-renew · Kabhi bhi cancel karein</div>`}</div>`;
+},
+notifs() {
+  S.seenN = notifs().length; save();
+  const n = notifs();
+  return `${hdr('Notifications', '')}
+  <div class="scr">${n.length ? n.map(x => `<button class="card" data-a="${x.go === 'plan' ? 'plan' : x.go ? 'go' : 'open'}" data-s="${x.go || ''}" data-id="${x.id || ''}"><div style="font-weight:600;font-size:14px">${esc(x.t)}</div><div class="sub">${esc(x.s)}</div></button>`).join('') : '<div class="empty">Koi notification nahi.</div>'}</div>`;
+},
+myapps() {
+  return `${hdr('Meri applications', 'Jo tender aapne hamari team se bharwaye')}
+  <div class="scr">${S.apps.length ? S.apps.slice().reverse().map(a => { const t = T[a.t - 1]; return `<button class="card" data-a="go" data-s="myapp" data-id="${a.no}"><div class="row sp"><b>APP-${a.no}</b><span class="bdg ${a.st >= 4 ? 'b-Central' : a.st ? 'b-State' : 'b-days'}">${APPST[a.st]}</span></div><div class="tt">${esc(t.title)}</div><div class="sub">Last date ${dt(t.days)} · apply ${ago(a.at)}</div><div class="bar" style="margin-top:10px"><i style="width:${(a.st + 1) / APPST.length * 100}%"></i></div></button>`; }).join('') : '<div class="empty">Abhi koi application nahi.<br>Koi tender kholke "Apply tender" dabayein.</div>'}</div>`;
+},
+myapp() {
+  const a = S.apps.find(x => x.no === R.id), t = T[a.t - 1];
+  return `${hdr('APP-' + a.no, esc(t.title))}
+  <div class="scr">
+   ${a.result ? `<div class="card" style="background:${a.result === 'won' ? '#ECFDF5' : '#FEF2F2'}"><b style="font-size:16px">${a.result === 'won' ? 'Badhai ho! Aap L1 aaye, tender aapko mila.' : 'Is baar tender nahi mila.'}</b><div class="sub">${a.result === 'won' ? 'Agreement aur performance security me team madad karegi.' : 'Agle tender ke liye L1 analysis zarur dekhein.'}</div></div>` : ''}
+   <div class="card"><h2 style="margin-bottom:8px">Status</h2>${APPST.map((st, i) => `<div class="row" style="gap:10px;padding:5px 0"><span style="width:24px;height:24px;border-radius:12px;display:grid;place-items:center;flex:none;background:${i <= a.st ? '#1D4ED8' : '#E2E8F0'};color:${i <= a.st ? '#fff' : '#64748B'};font-size:12px;font-weight:700">${i <= a.st ? '✓' : i + 1}</span><span style="font-size:14px;${i <= a.st ? 'font-weight:600' : 'color:#64748B'}">${st}</span></div>`).join('')}
+    <div class="sub" style="margin-top:6px">${a.staff ? `Aapka case <b>${esc(a.staff)}</b> dekh rahe hain` : 'Team jald hi aapko call karegi (' + esc(a.when) + ')'}</div></div>
+   ${a.req.length ? `<div class="card"><h2 style="margin-bottom:6px">Team ne documents maange</h2>${a.req.map((r, i) => `<div class="li"><div style="font-size:14px;font-weight:600">${esc(r.n)}</div>${r.done ? '<span class="bdg b-Central">Bhej diya</span>' : `<label class="chip" style="height:36px;display:flex;align-items:center;cursor:pointer">Upload<input type="file" data-up="${i}" style="position:absolute;width:1px;height:1px;opacity:0"></label>`}</div>`).join('')}</div>` : ''}
+   <div class="card"><div class="row sp"><div><b>Filing fee</b><div class="k">EMD aur tender fee department ko alag se</div></div><b>${rs(a.fee)}</b></div>${a.paid ? '<span class="bdg b-Central" style="margin-top:8px">Paid</span>' : a.st >= 1 ? `<button class="btn o sm" style="margin-top:10px" data-a="payfee" data-id="${a.no}">${rs(a.fee)} pay karein (demo)</button>` : '<div class="k" style="margin-top:6px">Team call karke fee confirm karegi, phir yahan pay button aayega</div>'}</div>
+   <div class="card"><h2 style="margin-bottom:4px">Updates</h2>${a.log.slice().reverse().map(l => `<div style="padding:7px 0;border-bottom:1px solid #F1F5F9;font-size:14px"><span class="k">${l.by === 'team' ? 'Team' : 'Aap'} · ${ago(l.at)}</span><div>${esc(l.x)}</div></div>`).join('')}</div>
+   <button class="btn ghost" data-a="open" data-id="${t.id}">Tender detail dekhein</button></div>`;
+},
+admin() {
+  const nA = S.apps.filter(a => a.st === 0).length, run = S.apps.filter(a => a.st > 0 && a.st < 5).length, fee = S.apps.filter(a => a.paid).reduce((x, a) => x + a.fee, 0), open = S.tickets.filter(k => !k.reply).length;
+  const leads = S.tickets.filter(k => !k.paid).length + S.apps.filter(a => !a.pro).length;
+  const pd = S.vault.filter(v => v.st === 'pending').length;
+  const tabs = [['dash', 'Dashboard'], ['apps', 'Applications' + (nA ? ' (' + nA + ')' : '')], ['docs', 'Documents' + (pd ? ' (' + pd + ')' : '')], ['hisab', 'Hisab'], ['tix', 'Support' + (open ? ' (' + open + ')' : '')], ['mail', 'Emails']];
+  let body = '';
+  if (aTab === 'dash') body = `<div class="tl">${[['Nayi apply requests', nA, '#B91C1C'], ['Chal rahi applications', run, '#1D4ED8'], ['Filing fee collected', rs(fee), '#047857'], ['Free user leads', leads, '#C2410C']].map(([k, v, c]) => `<div class="card"><div class="k">${k}</div><div style="font:700 24px 'Space Grotesk',sans-serif;color:${c};white-space:nowrap">${v}</div></div>`).join('')}</div>
+    <div class="card"><label class="fld">Alert kis email par jaye<input id="aem" type="email" value="${esc(S.adminEmail)}" placeholder="aapka-email@firm.in"></label><div class="k" style="margin-top:6px">Har apply request ka email turant isi par jayega, aur yahan admin app me notification aayega.</div></div>
+    <h2>Latest activity</h2>${S.apps.slice().reverse().slice(0, 5).map(a => `<button class="card" data-a="atab" data-k="apps"><div class="row sp"><b>APP-${a.no} · ${esc(a.name)}</b><span class="bdg ${a.st ? 'b-State' : 'b-days'}">${APPST[a.st]}</span></div><div class="sub">${esc(T[a.t - 1].title)} · ${ago(a.at)}</div></button>`).join('') || '<div class="empty">Abhi koi activity nahi</div>'}`;
+  if (aTab === 'apps') body = S.apps.length ? S.apps.slice().reverse().map(a => { const t = T[a.t - 1], late = a.st === 0 && (Date.now() - a.at) / 60000 > 30; return `<div class="card" style="${a.st === 0 ? 'border:2px solid #F97316' : ''}">
+    <div class="row sp"><b>APP-${a.no}</b><span class="bdg ${late ? 'b-hot' : a.st === 0 ? 'b-days' : 'b-State'}">${late ? 'SLA overdue · ' + ago(a.at) : a.st === 0 ? 'NEW · ' + ago(a.at) : APPST[a.st]}</span></div>
+    <div style="font-weight:600;font-size:15px;margin-top:6px">${esc(a.name)} · +91 ${esc(a.mobile)}</div><div class="sub">${a.pro ? 'Paid/Trial user' : 'Free user'} · Call: ${esc(a.when)}</div>
+    <div style="font-size:13px;margin-top:6px"><b>${esc(t.title)}</b><br>${esc(t.dept)} · ${rs(t.val)} · Last date ${dt(t.days)} (${t.days} din)</div>
+    <div style="font-size:12px;margin-top:6px;font-weight:600;color:${a.miss.length ? '#9A3412' : '#065F46'}">${a.miss.length ? 'Missing docs: ' + a.miss.map(esc).join(', ') : 'Saare documents vault me ready'}</div>${a.note ? `<div class="sub">Note: ${esc(a.note)}</div>` : ''}
+    <div class="row" style="gap:8px;margin-top:10px"><a class="btn sm wa" style="flex:1" href="https://wa.me/91${esc(a.mobile)}?text=${encodeURIComponent('Namaste ' + a.name + ', Tender-Connect team se. Aapne ' + t.title + ' ke liye apply kiya hai.')}" target="_blank" rel="noopener">WhatsApp karein</a><span class="btn sm ghost" style="flex:1">Call ${esc(a.mobile)}</span></div>
+    <div class="row" style="gap:8px;margin-top:10px"><label class="fld" style="flex:1">Status<select data-ast="${a.no}">${APPST.map((x, i) => `<option value="${i}" ${i === a.st ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label class="fld" style="flex:1">Assign<select data-asf="${a.no}"><option value="">Kisi ko nahi</option>${STAFF.map(x => `<option ${x === a.staff ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
+    <label class="fld" style="margin-top:10px">Contractor ko message ya document maangein<input id="am${a.no}" placeholder="Jaise: Last 3 saal ka ITR bhejein"></label>
+    <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" data-a="amsg" data-id="${a.no}">Message bhejein</button><button class="btn sm ghost" data-a="areq" data-id="${a.no}">Document maangein</button></div>
+    <div class="sub" style="margin-top:8px">Fee ${rs(a.fee)} · ${a.paid ? '<b style="color:#047857">Paid</b>' : 'Pending'}${a.req.length ? ' · Docs ' + a.req.filter(r => r.done).length + '/' + a.req.length + ' aaye' : ''}</div>
+    ${a.st === 4 && !a.result ? `<div class="row" style="gap:8px;margin-top:10px"><button class="btn sm" style="background:#047857" data-a="ares" data-k="won" data-id="${a.no}">L1 aaye (jeete)</button><button class="btn sm" style="background:#64748B" data-a="ares" data-k="lost" data-id="${a.no}">Nahi mila</button></div>` : a.result ? `<span class="bdg ${a.result === 'won' ? 'b-Central' : 'b-days'}" style="margin-top:8px">${a.result === 'won' ? 'Result: Jeete' : 'Result: Nahi mila'}</span>` : ''}</div>`; }).join('') : '<div class="empty">Abhi koi apply request nahi.<br>Contractor app me tender kholke "Apply tender" dabayein.</div>';
+  if (aTab === 'tix') body = S.tickets.length ? S.tickets.slice().reverse().map(k => `<div class="card"><div class="row sp"><b>#${k.no} · ${k.kind === 'svc' ? 'Service request' : 'Sawaal'}</b><span class="bdg ${k.reply ? 'b-Central' : 'b-days'}">${k.reply ? 'Replied' : 'Open'}</span></div>
+   <div class="sub">${esc(S.user.name)} · ${k.paid ? 'Paid user' : 'Free user (lead)'}${k.t ? ' · ' + esc(T[k.t - 1].title) : ''}</div>
+   <div style="font-size:14px;margin:8px 0">"${esc(k.q)}"</div>
+   ${k.reply ? `<div style="font-size:13px;background:#FFF7ED;border-radius:10px;padding:8px 10px">${esc(k.reply)}</div>` : `<label class="fld">Jawab likhein<textarea id="r${k.no}" placeholder="Customer ko jawab…"></textarea></label><button class="btn" style="margin-top:8px" data-a="reply" data-id="${k.no}">Reply bhejein</button>`}</div>`).join('')
+   : '<div class="empty">Abhi koi ticket nahi hai.<br>Ask tab me sawaal poochke "Team se baat karein" dabayein, ya koi service request karein.</div>';
+  if (aTab === 'docs') { const keys = [['gst', 'GST registration'], ['pan', 'PAN'], ['reg', 'PWD registration'], ['dsc', 'Class-3 DSC'], ['itr', 'ITR (last 3 years)'], ['to', 'CA turnover certificate'], ['exp', 'Work completion certificates'], ['elic', 'Electrical contractor licence'], ['oth', 'Other']];
+    body = `<h2>Review ke liye (${pd})</h2>${S.vault.map((v, i) => v.st !== 'pending' ? '' : `<div class="card" style="border:2px solid #F97316"><b>${esc(v.n)}</b><div class="sub">${esc(S.user.name)} ne upload kiya · ${ago(v.at)}${v.file ? ' · ' + esc(v.file.name) : ''}</div>
+      <div class="row" style="gap:8px;margin-top:10px"><button class="btn sm ghost" data-a="vview" data-id="${i}">View</button><button class="btn sm" style="background:#047857" data-a="vlock" data-id="${i}">Verify &amp; lock</button></div>
+      <label class="fld" style="margin-top:8px">Reject ka kaaran<input id="rr${i}" placeholder="Jaise: photo saaf nahi hai"></label><button class="btn sm" style="background:#B91C1C;margin-top:8px" data-a="vrej" data-id="${i}">Reject karein</button></div>`).join('') || '<div class="empty" style="padding:16px">Koi document review me nahi.</div>'}
+     <h2>${esc(S.user.name)} ke saare documents</h2><div class="card" style="padding:4px 14px">${S.vault.map((v, i) => { const [st, c, bg] = vstat(v); return `<div class="li"><div><div style="font-weight:600;font-size:14px">${esc(v.n)}</div><span class="bdg" style="background:${bg};color:${c};white-space:normal">${esc(st)}</span></div><div class="row" style="gap:6px;flex:none">${v.file ? `<button class="chip" style="height:34px" data-a="vview" data-id="${i}">View</button>` : ''}${v.st === 'locked' ? `<button class="chip" style="height:34px" data-a="vunlock" data-id="${i}">Unlock</button>` : ''}</div></div>`; }).join('')}</div>
+     <form class="card" id="tuf" style="display:flex;flex-direction:column;gap:10px"><h2>Client ke profile me document save karein</h2><div class="sub" style="margin-top:-6px">Team ka upload seedha verify &amp; lock ho jata hai</div>
+      <label class="fld">Document<select id="tuk">${keys.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
+      <label class="fld">Expiry date (agar ho)<input id="tue" type="date"></label>
+      <label class="fld">File<input id="tufile" type="file" accept="image/*,.pdf" required style="padding-top:10px"></label>
+      <button class="btn" type="submit">Save &amp; lock karein</button></form>`; }
+  if (aTab === 'hisab') { const du = dueAmt(), billed = S.bills.reduce((x, b) => x + btot(b), 0), paid = S.rcpts.reduce((x, r) => x + r.amt, 0);
+    body = `<div class="card"><b>${esc(S.user.name)}</b><div class="g3"><div><div class="k">Kul bill</div><div class="v">${rs(billed)}</div></div><div><div class="k">Received</div><div class="v">${rs(paid)}</div></div><div><div class="k">Due</div><div class="v" style="color:${du > 0 ? '#B91C1C' : '#047857'}">${rs(du)}</div></div></div>
+      ${du > 0 ? `<button class="btn sm ghost" style="margin-top:10px" data-a="remind">Due reminder bhejein</button>` : ''}</div>
+     <form class="card" id="bf" style="display:flex;flex-direction:column;gap:10px"><h2>Naya bill (kaam / fees)</h2>
+      <label class="fld">Kaam<select id="bd">${['Tender filing fee', ...SVC.map(x => x[1]), 'Other'].map(x => `<option>${x}</option>`).join('')}</select></label>
+      <label class="fld">Detail (optional)<input id="bdx" placeholder="Jaise: PCC Road Ward 14 tender"></label>
+      <label class="fld">Amount, GST se pehle (₹)<input id="ba" required inputmode="numeric" placeholder="Jaise 2457"></label>
+      <label class="row" style="font-size:14px;gap:8px"><input id="bg" type="checkbox" checked style="width:20px;height:20px"> GST 18% lagayein (CGST 9% + SGST 9%)</label>
+      <button class="btn" type="submit">Bill banayein</button></form>
+     <form class="card" id="rf" style="display:flex;flex-direction:column;gap:10px"><h2>Payment received</h2>
+      <label class="fld">Amount (₹)<input id="ra" required inputmode="numeric" value="${du > 0 ? du : ''}"></label>
+      <label class="fld">Mode<select id="rm"><option>UPI</option><option>Cash</option><option>Bank transfer</option><option>Cheque</option></select></label>
+      <label class="fld">Reference (optional)<input id="rref" placeholder="UPI ref / cheque no."></label>
+      <button class="btn" style="background:#047857" type="submit">Receipt banayein</button></form>
+     <h2>Ledger</h2><div class="card">${ledgerTbl()}</div>`; }
+  if (aTab === 'mail') body = S.mails.length ? S.mails.slice().reverse().map(m => `<div class="card"><div class="k">To: ${esc(S.adminEmail || '(Dashboard me email set karein)')} · ${ago(m.at)}</div><b style="display:block;margin:4px 0">${esc(m.sub)}</b><div style="font-size:13px;white-space:pre-line;color:#334155">${esc(m.body)}</div></div>`).join('') + '<div class="note">Demo me email asli me nahi jaata. Asli app me server se turant aapke email par jayega.</div>' : '<div class="empty">Abhi koi email nahi.</div>';
+  return `<div class="hd" style="background:#7C2D12"><div class="row"><button class="ib" aria-label="Contractor app par wapas" data-a="back">${I('back')}</button><div style="flex:1"><h1>Admin app</h1><div style="font-size:12px;color:#FED7AA">Aapki filing aur support team ke liye (demo)</div></div><span class="ib" role="img" aria-label="${adminN()} naye alerts">${I('bell')}${adminN() ? `<span class="dot">${adminN()}</span>` : ''}</span></div>
+   <div class="chips">${tabs.map(([k, l]) => `<button class="chip ${aTab === k ? 'on' : ''}" style="height:34px" data-a="atab" data-k="${k}">${l}</button>`).join('')}</div></div>
+  <div class="scr">${body}</div>`;
+}
+};
+
+function sheetHTML() {
+  const wrap = h => `<div class="sheet" data-a="close"><div>${h}</div></div>`;
+  if (sheet === 'demo') return wrap(`<h2>Demo controls</h2><div class="sub" style="margin-top:-6px">Testing ke liye: trial aur plan ki alag-alag situation dekhein</div>
+   <div class="card" style="background:#F8FAFC;font-size:13px">Abhi: <b>${status() === 'active' ? 'Pro active' : status() === 'trial' ? 'Trial, ' + S.trialLeft + ' din baaki' : 'Trial/plan expired'}</b></div>
+   <button class="btn ghost" data-a="d" data-k="t7">Naya trial (7 din)</button><button class="btn ghost" data-a="d" data-k="t1">Trial ka aakhri din (1 din)</button>
+   <button class="btn" style="background:#B91C1C" data-a="d" data-k="exp">Trial/plan expire karo</button><button class="btn" style="background:#7C2D12" data-a="d" data-k="team">Admin app kholo (aapki team)</button><button class="btn ghost" data-a="d" data-k="sla">Apply requests 45 min purani karo (SLA test)</button>
+   <button class="btn ghost" style="color:#64748B;border-color:#CBD5E1" data-a="d" data-k="reset">Poora demo reset</button>`);
+  if (sheet === 'pay') return wrap(`<h2>Payment (demo)</h2><div class="sub">Asli app me yahan Razorpay / UPI khulega. Abhi koi paisa nahi katega.</div>
+   <div class="card row sp" style="background:#F8FAFC"><span>Tender-Connect Pro · 1 month</span><b>₹199</b></div>
+   <button class="btn" data-a="paid">UPI se pay karein</button><button class="btn ghost" data-a="paid">Card se pay karein</button>`);
+  if (sheet === 'apply') { const t = T[sArg - 1], miss = missDocs(t);
+    return wrap(`<h2>Tender apply karein</h2><div class="sub" style="margin-top:-6px">${esc(t.title)}</div>
+     <div class="card" style="background:#F8FAFC"><div class="row sp"><span>Hamari filing fee</span><b>${rs(ffee(t))}</b></div><div class="k" style="margin-top:4px">DSC se bid upload, documents check, EMD guidance aur result tracking. EMD ${rs(t.emd)} aur tender fee ${rs(t.fee)} department ko alag se.</div></div>
+     <div class="card" style="background:${miss.length ? '#FFF7ED' : '#ECFDF5'};font-size:13px">${miss.length ? `<b>${miss.length} document missing/expired:</b> ${miss.map(esc).join(', ')}. Team inme madad karegi.` : '<b>Vault me saare documents ready hain.</b>'}</div>
+     <form id="af" style="display:flex;flex-direction:column;gap:10px">
+      <label class="fld">Contact person<input id="an" required value="${esc(S.user.name)}"></label>
+      <label class="fld">Mobile<input id="am" required inputmode="numeric" maxlength="10" value="${esc(S.user.mobile)}"></label>
+      <label class="fld">Call kab karein?<select id="aw"><option>Abhi turant</option><option>Aaj shaam 5-7 baje</option><option>Kal subah 10-12 baje</option></select></label>
+      <label class="fld">Kuch aur batana ho (optional)<textarea id="ax" placeholder="Jaise: JV partner ke saath bharna hai…"></textarea></label>
+      <button class="btn o" type="submit">Apply request bhejein</button></form>
+     <div class="note">Request bhejte hi team ko email aur admin app me notification jayega.</div>`); }
+  if (sheet === 'vview') { const v = S.vault[sArg], [st, c, bg] = vstat(v);
+    return wrap(`<h2>${esc(v.n)}</h2><span class="bdg" style="background:${bg};color:${c};align-self:flex-start;white-space:normal">${esc(st)}</span>
+     ${v.file ? (v.file.data ? `<img src="${v.file.data}" alt="${esc(v.n)}" style="width:100%;border-radius:12px;border:1px solid #E2E8F0">` : `<div class="card" style="background:#F8FAFC;text-align:center;padding:28px"><span style="color:#1D4ED8">${I('file', 40)}</span><div style="font-weight:600;margin-top:8px">${esc(v.file.name)}</div><div class="k">${kb(v.file.size)} · Demo me preview sirf photo ka dikhta hai</div></div>`) : '<div class="empty">File upload nahi hui</div>'}
+     <div class="sub">${v.by === 'team' ? 'Team ne upload kiya' : 'Client ne upload kiya'} · ${ago(v.at)}${v.e ? ' · Expiry ' + fd(v.e) : ''}</div>
+     ${v.st === 'locked' ? `<div class="card" style="background:#EEF2FF;font-size:13px;color:#1E3A8A">${I('lock', 14)} Team ne verify karke lock kiya hai. Client sirf dekh sakta hai, badal ya hata nahi sakta.</div>` : ''}
+     <button class="btn ghost" data-a="close">Band karein</button>`); }
+  if (sheet === 'bill') { const b = S.bills[sArg], cg = Math.floor(b.gst / 2);
+    return wrap(`<div class="row sp"><h2>TAX INVOICE</h2><b>${esc(b.no)}</b></div><div class="sub" style="margin-top:-6px">Date ${fd(b.d)} · Aapki filing firm (demo)</div>
+     <div class="card" style="background:#F8FAFC;font-size:13px"><div class="k">Bill to</div><b>${esc(S.user.name)}</b><div>+91 ${esc(S.user.mobile)}</div></div>
+     <table class="tbl"><tr><th>Vivaran</th><th class="n">Amount</th></tr><tr><td>${esc(b.desc)}<div class="k">SAC 998231</div></td><td class="n">${rs(b.tx)}</td></tr>
+      ${b.gst ? `<tr><td>CGST 9%</td><td class="n">${rs(cg)}</td></tr><tr><td>SGST 9%</td><td class="n">${rs(b.gst - cg)}</td></tr>` : ''}<tr><td><b>Total</b></td><td class="n"><b>${rs(btot(b))}</b></td></tr></table>
+     <div class="note">Demo bill. Asli bill me aapki firm ka naam, GSTIN, address aur bank details aayenge, aur PDF download hoga.</div>
+     <button class="btn ghost" data-a="close">Band karein</button>`); }
+  if (sheet === 'voice') return wrap(`<h2 style="text-align:center">Boliye…</h2><div class="pulse">${I('mic', 36)}</div><div class="sub" style="text-align:center">Demo me mic nahi chalta. Neeche koi line chuniye, asli app me aap bolenge aur wahi search hoga.</div>
+   ${['Patna me road ka tender', 'Gaya bijli ka kaam', 'Nalanda pani pipeline', 'Central supply tender'].map(p => `<button class="btn ghost sm" data-a="vq">${p}</button>`).join('')}`);
+  if (sheet === 'svc') { const s = SVC.find(x => x[0] === sArg.k) || ['mat', 'Material supplier se rate', `${S.mdist} ke 3 supplier se best rate`, 0]; const t = sArg.id ? T[sArg.id - 1] : null;
+    return wrap(`<h2>${esc(s[1])}</h2><div class="sub">${esc(s[2])}${s[3] ? ' · ' + rs(s[3]) : ''}</div>
+     <form id="sf" style="display:flex;flex-direction:column;gap:10px">${sArg.k === 'bg' ? `<label class="fld">Kitni amount chahiye (₹)<input id="sa" inputmode="numeric" value="${t ? t.emd : ''}" placeholder="Jaise 97465"></label><label class="fld">Type<select id="sty"><option>EMD ke liye Bank Guarantee</option><option>Performance security BG</option><option>Working capital loan</option></select></label>` : ''}
+     <label class="fld">Kuch aur batana ho to (optional)<textarea id="sn" placeholder="${t ? 'Tender: ' + esc(t.title) : 'Detail likhein…'}"></textarea></label>
+     <button class="btn o" type="submit">Request bhejein</button></form><div class="note">Team aapko call/chat karegi. Request Team Panel me dikhegi.</div>`); }
+  if (sheet === 'post') { const t = sArg ? T[sArg - 1] : null;
+    return wrap(`<h2>Nayi post</h2><form id="pf" style="display:flex;flex-direction:column;gap:10px">
+     <label class="fld">Aapko kya chahiye<select id="pty"><option>JV partner chahiye</option><option>Subcontract dena hai</option><option>Subcontract kaam chahiye</option></select></label>
+     <label class="fld">Detail<textarea id="ptx" required placeholder="Jaise: Class-II partner chahiye, hamare paas machinery hai…">${t ? esc(`${t.title} (${t.dist}) ke liye Class-${ROM[t.maxCls]} partner chahiye. `) : ''}</textarea></label>
+     <button class="btn o" type="submit">Post karein</button></form>`); }
+  return '';
+}
+
+function render() {
+  if (!S.user && R.s !== 'login') R = { s: 'login' };
+  $('#app').innerHTML = V[R.s]() + sheetHTML();
+  const cs = $('#cs'); if (cs) cs.scrollTop = cs.scrollHeight;
+}
+function boqUpdate() {
+  const t = T[R.id - 1], st = S.boq[t.id];
+  const quote = t.val * (1 - st.pct / 100), cost = t.boq.reduce((s, b, i) => s + b.q * st.cost[i], 0), prof = quote - cost, m = quote ? prof / quote * 100 : 0;
+  $('#bq').textContent = lakh(quote); $('#bc').textContent = lakh(cost); const p = $('#bp'); p.textContent = `${lakh(prof)} (${m.toFixed(1)}%)`; p.style.color = prof >= 0 ? '#065F46' : '#B91C1C';
+  p.closest('.card').style.background = prof >= 0 ? '#ECFDF5' : '#FEF2F2'; save();
+}
+
+const KW = [
+  [/\bjv\b|joint|partner/i, () => 'Joint venture (JV) allowed hai ya nahi, ye is tender ke NIT me saaf nahi likha hai. Hamari team department se confirm karke bata degi, ye free hai. Tab tak Tools > JV / Subcontract me partner dhundh sakte hain.', 1],
+  [/eligib|class|bhar sak|qualif/i, t => { const e = elig(t); return e.length ? `Nahi, abhi aap is tender ke liye eligible nahi ho:\n• ${e.join('\n• ')}\nJV partner ke saath bhar sakte hain, ya aapke profile ke hisaab se ${T.filter(x => isOn(x) && !elig(x).length).length} aur tender khule hain jinme aap eligible ho.` : `Haan, aap eligible ho. Tender me Class-${ROM[t.maxCls]} ya upar aur min ${rs(t.minTO)} turnover chahiye. Aapka Class-${ROM[S.user.cls]} aur ${rs(S.user.turnover)} turnover hai.`; }],
+  [/quote|kitna bhar|rate|l1|percent|%/i, t => pro() ? `Pichhle similar tenders me L1 estimate se average ${t.l1}% neeche gaya, aur ${t.bids} bidders aaye. ${(t.l1 - 1.5).toFixed(1)}% se ${(t.l1 + 1).toFixed(1)}% neeche ka quote competitive rahega. Apni lagat BOQ calculator me daal ke profit check kar lein.` : 'L1 analysis Pro feature hai. ₹199 ke plan me pichhle tenders ka L1 % aur competitors dikhenge.'],
+  [/risk|clause|penalty|payment|nit/i, t => pro() ? `NIT ke main points:\n• ${t.nit.map(n => n[0] + ': ' + n[1]).join('\n• ')}\n${t.nit.filter(n => n[2] === 'r').length ? 'Laal wale points pe khaas dhyan dein.' : 'Koi bada laal flag nahi hai.'}` : 'NIT risk reader Pro feature hai. Plan lekar penalty, payment aur defect liability ke risk dekhein.'],
+  [/emd|earnest|security|bg|guarantee/i, t => `Is tender ka EMD ${rs(t.emd)} hai (value ka lagbhag 2%) aur tender fee ${rs(t.fee)}. EMD kis mode me jama hoga (online, BG ya FDR), wo NIT me likha hota hai. BG chahiye to Tools > Services se request karein.`],
+  [/doc|kagaz|paper|certificate/i, t => `Is tender ke liye ye documents chahiye:\n• ${t.docs.map(d => d[0]).join('\n• ')}\nDetail page pe "Vault se bid pack banayein" dabake dekhein kaun sa missing hai.`],
+  [/date|kab|last|deadline|closing/i, t => `Bid ki last date ${dt(t.days)} hai, yaani ${t.days} din baaki.${t.corr ? ' (Corrigendum ke baad date badhi hai.)' : ''} Documents ${Math.max(1, t.days - 2)} din ke andar ready kar lein, taaki aakhri din portal slow hone ka risk na rahe.`],
+  [/value|kitna|amount|cost/i, t => `Tender ki estimated value ${rs(t.val)} hai. EMD ${rs(t.emd)} aur tender fee ${rs(t.fee)}.`],
+  [/kahan|location|site|jagah|where/i, t => `Ye kaam ${t.dist}, ${t.state} me hai. Department: ${t.dept}.`],
+  [/dsc|digital sign/i, () => `Online tender bharne ke liye Class-3 DSC chahiye. Hamari team 1-2 din me bana deti hai (Tools > Services). Team se baat karne ke liye neeche button dabayein.`, 1]
+];
+function aiReply(text) {
+  const t = ctx ? T[ctx - 1] : null;
+  for (const [re, fn, e] of KW) if (re.test(text)) {
+    if (!t && !e) return { x: 'Kaunse tender ke baare me pooch rahe hain? Koi tender kholke "Ask about tender" dabayein, phir main us tender ki poori detail se jawab dunga.' };
+    return { x: fn(t), esc: !!e };
+  }
+  return { x: 'Is sawaal ka pakka jawab tender document (NIT) me saaf nahi likha hai. Hamari team department se confirm karke bata degi, ye bilkul free hai.', esc: true };
+}
+function send(text) {
+  text = text.trim(); if (!text) return;
+  S.chat.push({ f: 'me', x: text }); save(); render();
+  const cs = $('#cs'); if (cs) { cs.insertAdjacentHTML('beforeend', '<div class="msg ai typing">AI likh raha hai…</div>'); cs.scrollTop = cs.scrollHeight; }
+  setTimeout(() => { S.chat.push(Object.assign({ f: 'ai' }, aiReply(text))); save(); if (R.s === 'ask') render(); }, 700);
+}
+function ticket(qtext, kind = 'q', tid = ctx, toChat = true) {
+  const no = 3047 + S.tickets.length, paid = pro();
+  S.tickets.push({ no, q: qtext, t: tid, paid, reply: null, kind });
+  if (toChat) S.chat.push({ f: 'sys', x: `Ticket #${no} ban gaya. Team ka jawab isi chat me aayega, aapko notification bhi milega.` });
+  save(); render();
+  setTimeout(() => { const k = S.tickets.find(x => x.no === no); if (!k || k.reply) return;
+    k.reply = kind === 'svc' ? `Namaste! Main Ritika, Tender-Connect team se. Aapki request mil gayi: "${qtext}". 30 minute me aapko call karke documents aur charges bata dungi.`
+      : `Namaste! Main Ritika, Tender-Connect team se. Aapka sawaal department se confirm karke 2 ghante me yahin bataungi.${tid ? ' Agar ye tender bharwana ho to hum DSC, documents aur online bid submission ki service bhi dete hain.' : ''}${paid ? '' : ' Aur haan, ₹199 ke plan me aapko apne area ke saare tender aur alerts milenge.'}`;
+    S.chat.push({ f: 'team', x: k.reply, n: 'Ritika' }); save(); if (R.s === 'ask') render(); else toast('Team ne jawab diya: Ask tab me dekhein'); }, 5000);
+}
+
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a, id = +b.dataset.id, k = b.dataset.k;
+  if (a === 'close' && ev.target !== b) return;
+  if (a === 'tab') { hist = []; R = { s: b.dataset.s }; sheet = null; render(); }
+  else if (a === 'go') { if (b.dataset.s === 'plan') go('plan'); else go(b.dataset.s, id || null); }
+  else if (a === 'open') go('detail', id);
+  else if (a === 'back') back();
+  else if (a === 'plan') go('plan');
+  else if (a === 'cat') { cat = b.dataset.c; render(); }
+  else if (a === 'save') { S.saved = S.saved.includes(id) ? S.saved.filter(x => x !== id) : [...S.saved, id]; save(); render(); toast(S.saved.includes(id) ? 'Saved + calendar me add ho gaya' : 'Saved se hata diya'); }
+  else if (a === 'ask') { ctx = id; hist.push(R); R = { s: 'ask' }; render(); }
+  else if (a === 'bidhelp') { ctx = id; hist = []; R = { s: 'ask' }; S.chat.push({ f: 'me', x: 'Mujhe ye tender bharwana hai, madad chahiye.' }); ticket('Tender bharwane (bid submission) me madad chahiye', 'svc', id); }
+  else if (a === 'quick') send(b.textContent);
+  else if (a === 'escalate') { const last = [...S.chat].reverse().find(m => m.f === 'me'); ticket(last ? last.x : 'General sawaal'); }
+  else if (a === 'clearchat') { S.chat = []; save(); render(); }
+  else if (a === 'tog') { S.on[k] = !S.on[k]; save(); render(); toast(`${k} ${S.on[k] ? 'ON' : 'OFF'}: feed update ho gaya`); }
+  else if (a === 'alert') { S.alerts[k] = !S.alerts[k]; save(); render(); }
+  else if (a === 'step') { const tr = trk(id); tr[+k] = !tr[+k]; save(); render(); }
+  else if (a === 'demo' || a === 'pay' || a === 'voice') { sheet = a; render(); }
+  else if (a === 'vq') { q = b.textContent; sheet = null; render(); toast('Aapne bola: "' + q + '"'); }
+  else if (a === 'svc') { sheet = 'svc'; sArg = { k, id: id || (R.s === 'detail' ? R.id : null) }; render(); }
+  else if (a === 'post') { sheet = 'post'; sArg = id || null; render(); }
+  else if (a === 'interest') { S.interest.push(id); save(); render(); toast('Interest bhej diya. Unhe notification gaya, wo aapko call karenge.'); }
+  else if (a === 'mdist') { S.mdist = k; save(); render(); }
+  else if (a === 'vview') { sheet = 'vview'; sArg = id; render(); }
+  else if (a === 'bill') { sheet = 'bill'; sArg = id; render(); }
+  else if (a === 'vlock') { const v = S.vault[id]; v.st = 'locked'; v.note = ''; save(); render(); toast(v.n + ': verify ho ke lock ho gaya'); }
+  else if (a === 'vrej') { const v = S.vault[id]; v.st = 'rejected'; v.note = $('#rr' + id).value.trim() || 'Document saaf nahi hai'; save(); render(); toast('Reject kiya, client ko notification gaya'); }
+  else if (a === 'vunlock') { S.vault[id].st = 'pending'; save(); render(); toast('Unlock: client ab naya document daal sakta hai'); }
+  else if (a === 'paydue') { const d = dueAmt(); addRcpt(d, 'UPI (app)', 'App payment'); S.remindAt = 0; save(); render(); toast(rs(d) + ' payment ho gaya (demo). Team ke ledger me bhi update.'); }
+  else if (a === 'remind') { S.remindAt = Date.now(); S.seenN = 0; save(); toast('Reminder bheja: client ke app me notification gaya'); }
+  else if (a === 'tdel') { S.team.splice(id, 1); save(); render(); }
+  else if (a === 'calsync') toast('Asli app me saari dates phone calendar me jud jayengi (demo).');
+  else if (a === 'packready') { ticket('Bid pack ready hai, ise check karke bid bhar dein: ' + T[R.id - 1].title, 'svc', R.id, false); toast('Bid pack team ko bhej diya'); }
+  else if (a === 'close') { sheet = null; render(); }
+  else if (a === 'apply') { sheet = 'apply'; sArg = id; render(); }
+  else if (a === 'atab') { aTab = k; render(); $('.scr').scrollTop = 0; }
+  else if (['amsg', 'areq'].includes(a)) { const ap = S.apps.find(x => x.no === id), v = $('#am' + id).value.trim(); if (!v) return toast('Pehle message likhein');
+    if (a === 'areq') { ap.req.push({ n: v, done: false }); logA(ap, 'Document maanga: ' + v, 'team'); } else logA(ap, v, 'team');
+    if (ap.st === 0) ap.st = 1; save(); render(); toast('Contractor ke app me chala gaya'); }
+  else if (a === 'ares') { const ap = S.apps.find(x => x.no === id); ap.result = k; ap.st = 5; logA(ap, k === 'won' ? 'Result: Aap L1 aaye! Tender aapko mila.' : 'Result: Is baar tender nahi mila.', 'team'); save(); render(); }
+  else if (a === 'payfee') { const ap = S.apps.find(x => x.no === id); ap.paid = true; if (ap.st < 3) ap.st = 3; const fb = addBill(`Tender filing fee: ${T[ap.t - 1].title.slice(0, 40)} (APP-${ap.no})`, Math.round(ap.fee / 1.18), true); addRcpt(btot(fb), 'UPI (app)', 'APP-' + ap.no); logA(ap, `Filing fee ${rs(ap.fee)} pay ki`, 'me'); save(); render(); toast('Payment ho gaya (demo). Team ko notification gaya.'); }
+  else if (a === 'paid') { S.sub = dt(30); sheet = null; save(); hist = []; R = { s: 'home' }; render(); toast('Payment successful! Pro plan chalu'); }
+  else if (a === 'logout') { S.user = null; otpSent = false; save(); R = { s: 'login' }; render(); }
+  else if (a === 'reply') { const tk = S.tickets.find(x => x.no === id), v = $('#r' + id).value.trim(); if (!v) return toast('Pehle jawab likhein');
+    tk.reply = v; S.chat.push({ f: 'team', x: v, n: 'Team' }); save(); render(); toast('Jawab customer ke chat me chala gaya'); }
+  else if (a === 'd') { sheet = null;
+    if (k === 't7') { S.trialLeft = 7; S.sub = null; } if (k === 't1') { S.trialLeft = 1; S.sub = null; }
+    if (k === 'exp') { S.trialLeft = 0; S.sub = null; } if (k === 'team') { go('admin'); return; }
+    if (k === 'sla') S.apps.forEach(a => { if (a.st === 0) a.at -= 45 * 60000; });
+    if (k === 'reset') { S = fresh(); otpSent = false; hist = []; q = ''; cat = 'All'; R = { s: 'login' }; }
+    S.seenN = 0; save(); render(); }
+});
+document.addEventListener('submit', ev => {
+  ev.preventDefault(); const f = ev.target.id;
+  if (f === 'lf') {
+    const n = $('#ln').value.trim(), m = $('#lm').value.trim();
+    if (!n || !/^\d{10}$/.test(m)) return toast('Naam aur 10 digit mobile daalein');
+    if (!otpSent) { otpSent = true; render(); toast('OTP bheja gaya (demo: 1234)'); return; }
+    if ($('#lo').value !== '1234') return toast('Galat OTP. Demo me 1234 daalein');
+    S.user = { name: n, mobile: m, cls: 4, turnover: 1873462 }; S.team[0].n = n + ' (Owner)'; S.team[0].m = m; save(); R = { s: 'home' }; render(); toast('Welcome! 7 din ka free trial shuru');
+  }
+  if (f === 'af') { const t = T[sArg - 1], m = $('#am').value.trim(); if (!/^\d{10}$/.test(m)) return toast('10 digit mobile daalein');
+    const ap = { no: 5101 + S.apps.length, t: t.id, name: $('#an').value.trim() || S.user.name, mobile: m, when: $('#aw').value, note: $('#ax').value.trim(), fee: ffee(t), miss: missDocs(t), at: Date.now(), st: 0, staff: '', log: [], req: [], paid: false, result: null, pro: pro() };
+    logA(ap, 'Apply request bheji. Call time: ' + ap.when, 'me'); S.apps.push(ap);
+    S.mails.push({ at: Date.now(), sub: `Naya tender apply: ${ap.name} · APP-${ap.no}`, body: `Contractor: ${ap.name}\nMobile: +91 ${ap.mobile}\nCall time: ${ap.when}\nTender: ${t.title}\nDepartment: ${t.dept}, ${t.dist}\nTender ID: ${t.tid}\nValue: ${rs(t.val)} | EMD: ${rs(t.emd)}\nLast date: ${dt(t.days)} (${t.days} din baaki)\nMissing documents: ${ap.miss.length ? ap.miss.join(', ') : 'Koi nahi'}\nFiling fee: ${rs(ap.fee)}\nUser: ${ap.pro ? 'Paid/Trial' : 'Free'}\nNote: ${ap.note || '-'}` });
+    sheet = null; save(); hist = []; R = { s: 'myapp', id: ap.no }; render(); toast('Request bhej di! Team ko email + admin notification gaya'); }
+  if (f === 'cf') { const i = $('#ci'); const v = i.value; i.value = ''; send(v); }
+  if (f === 'vf') { const sel = $('#vk'), fl = $('#vfile').files[0]; if (!fl) return toast('File chuniye');
+    readF(fl, m => { S.vault.push({ k: sel.value === 'exp2' ? 'exp' : sel.value, n: sel.options[sel.selectedIndex].text, e: $('#ve') ? $('#ve').value : '', st: 'pending', by: 'client', note: '', at: Date.now(), file: m }); save(); render(); toast('Upload ho gaya. Team review karke lock karegi.'); }); }
+  if (f === 'tuf') { const sel = $('#tuk'), fl = $('#tufile').files[0], e = $('#tue').value; if (!fl) return toast('File chuniye');
+    readF(fl, m => { const k = sel.value, ex = S.vault.find(v => v.k === k && k !== 'oth'), doc = { k, n: sel.options[sel.selectedIndex].text, e, st: 'locked', by: 'team', note: '', at: Date.now(), file: m };
+      if (ex) Object.assign(ex, doc); else S.vault.push(doc); save(); render(); toast('Client ke profile me save ho ke lock ho gaya'); }); }
+  if (f === 'bf') { const a = parseInt($('#ba').value.replace(/\D/g, '')) || 0; if (!a) return toast('Amount daalein'); const dx = $('#bdx').value.trim();
+    const b = addBill($('#bd').value + (dx ? ': ' + dx : ''), a, $('#bg').checked); save(); render(); toast(`Bill ${b.no} bana: ${rs(btot(b))}. Client ko dikh raha hai.`); }
+  if (f === 'rf') { const a = parseInt($('#ra').value.replace(/\D/g, '')) || 0; if (!a) return toast('Amount daalein'); const r = addRcpt(a, $('#rm').value, $('#rref').value.trim()); save(); render(); toast(`Receipt ${r.no}: ${rs(a)} entry ho gayi`); }
+  if (f === 'tf') { const m = $('#tm').value.trim(); if (!/^\d{10}$/.test(m)) return toast('10 digit mobile daalein'); S.team.push({ n: $('#tn').value.trim(), m, r: $('#tr').value }); save(); render(); toast('Invite SMS bheja gaya (demo)'); }
+  if (f === 'pf') { const x = $('#ptx').value.trim(); if (!x) return; S.posts.push({ ty: $('#pty').value, by: S.user.name + ' (aap)', t: sArg, x, mine: 1 }); sheet = null; save(); if (R.s !== 'partners') go('partners'); else render(); toast('Post live ho gayi. Interested log aapko contact karenge.'); }
+  if (f === 'sf') { const s = SVC.find(x => x[0] === sArg.k); let txt = s ? s[1] : `${S.mdist} material supplier se rate`;
+    if (sArg.k === 'bg') txt += `: ${rs(+$('#sa').value.replace(/\D/g, '') || 0)} (${$('#sty').value})`;
+    const note = $('#sn').value.trim(); if (note) txt += ' · ' + note;
+    sheet = null; ticket(txt, 'svc', sArg.id, false); toast('Request bhej di. Team 30 min me contact karegi.'); }
+});
+document.addEventListener('input', ev => {
+  const el = ev.target;
+  if (el.id === 'q') { q = el.value; $('#list').innerHTML = listHTML(); }
+  if (el.id === 'bpct') { S.boq[R.id].pct = parseFloat(el.value) || 0; boqUpdate(); }
+  if (el.dataset.boq !== undefined) { S.boq[R.id].cost[+el.dataset.boq] = parseFloat(el.value) || 0; boqUpdate(); }
+});
+document.addEventListener('change', ev => {
+  const id = ev.target.id;
+  if (id === 'pn' && ev.target.value.trim()) S.user.name = ev.target.value.trim();
+  if (id === 'pc') S.user.cls = +ev.target.value;
+  if (id === 'pt') S.user.turnover = Math.max(0, parseInt(ev.target.value.replace(/\D/g, '')) || 0);
+  const el = ev.target;
+  if (id === 'aem') { S.adminEmail = el.value.trim(); save(); toast('Alert email save ho gaya'); }
+  if (el.dataset.ast) { const ap = S.apps.find(x => x.no === +el.dataset.ast); ap.st = +el.value; logA(ap, 'Status update: ' + APPST[ap.st], 'team'); save(); render(); toast('Status update: contractor ko notification gaya'); }
+  if (el.dataset.asf !== undefined) { const ap = S.apps.find(x => x.no === +el.dataset.asf); ap.staff = el.value; if (el.value) logA(ap, el.value + ' aapka case dekh rahe hain', 'team'); save(); render(); }
+  if (el.dataset.vup !== undefined && el.files.length) { const v = S.vault[+el.dataset.vup]; readF(el.files[0], m => { Object.assign(v, { file: m, st: 'pending', by: 'client', at: Date.now(), note: '' }); save(); render(); toast('Upload ho gaya. Team review karke lock karegi.'); }); }
+  if (el.dataset.up !== undefined && el.files.length) { const ap = S.apps.find(x => x.no === R.id), r = ap.req[+el.dataset.up]; r.done = true; logA(ap, 'Document bheja: ' + r.n + ' (' + el.files[0].name + ')', 'me'); if (ap.req.every(x => x.done) && ap.st < 2) ap.st = 2; save(); render(); toast('Document team ko chala gaya'); }
+  if (['pn', 'pc', 'pt'].includes(id)) { save(); render(); toast('Profile update ho gaya'); }
+});
+render();
+}
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
+</script>
+</body>
+</html>
