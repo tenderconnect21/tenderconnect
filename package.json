@@ -12,9 +12,9 @@
     "android:open": "npx cap open android"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^0.10.4",
+    "@neondatabase/serverless": "^1.2.2",
     "jsonwebtoken": "^9.0.2",
-    "next": "15.5.7",
+    "next": "15.5.29",
     "pg": "^8.13.1",
     "react": "19.1.0",
     "react-dom": "19.1.0"
