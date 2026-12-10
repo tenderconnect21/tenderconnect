@@ -19,6 +19,13 @@ export async function POST(req) {
   if (!c) return jsonError('Account nahi mila.', 401)
 
   switch (b.type) {
+    case 'signup': {
+      const owner = clean(b.owner, 150), firm = clean(b.firm, 150)
+      if (!owner || !firm) return jsonError('Apna naam aur firm ka naam dono daalein.')
+      await sql`update contractors set owner_name = ${owner}, firm_name = ${firm} where id = ${uid}`
+      await adminAlert(`Naya contractor: ${firm}`, `${owner} · Mobile: +91 ${c.mobile} · 7 din trial shuru`)
+      return ok()
+    }
     case 'profile': {
       const name = clean(b.name, 150) || c.firm_name, cls = Math.min(5, Math.max(1, parseInt(b.cls) || c.reg_class)), to = Math.max(0, parseInt(b.turnover) || 0)
       await sql`update contractors set firm_name = ${name}, reg_class = ${cls}, turnover = ${to}, owner_name = ${clean(b.owner, 150) || c.owner_name}, district = ${clean(b.dist, 60) || c.district} where id = ${uid}`

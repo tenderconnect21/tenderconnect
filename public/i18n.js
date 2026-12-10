@@ -620,5 +620,15 @@ window.TC_I18N = [
 ['JHARKHAND', 'JHARKHAND', 'झारखंड'],
 ['UTTAR PRADESH', 'UTTAR PRADESH', 'उत्तर प्रदेश'],
 ['{}-{} din me, video verification ke saath · {}', 'In {}–{} days, with video verification · {}', '{}-{} दिन में, वीडियो सत्यापन के साथ · {}'],
-  ['OTP dobara bhejein ({} sec)', 'Resend OTP ({} sec)', 'OTP दोबारा भेजें ({} सेकंड)']
+  ['OTP dobara bhejein ({} sec)', 'Resend OTP ({} sec)', 'OTP दोबारा भेजें ({} सेकंड)'],
+  ['Password ki zaroorat nahi. Naya number ho to account apne aap ban jayega, 7 din free trial ke saath.', 'No password needed. A new number gets an account automatically, with a 7-day free trial.', 'पासवर्ड की ज़रूरत नहीं। नया नंबर हो तो खाता अपने आप बन जाएगा, 7 दिन के फ्री ट्रायल के साथ।'],
+  ['Swagat hai! Bas ek last step', 'Welcome! Just one last step', 'स्वागत है! बस एक आख़िरी कदम'],
+  ['Aapka 7 din ka free trial shuru ho gaya hai.', 'Your 7-day free trial has started.', 'आपका 7 दिन का फ्री ट्रायल शुरू हो गया है।'],
+  ['Aapka naam', 'Your name', 'आपका नाम'],
+  ['Jaise: Rakesh Kumar', 'E.g. Rakesh Kumar', 'जैसे: राकेश कुमार'],
+  ['Firm / company ka naam', 'Firm / company name', 'फ़र्म / कंपनी का नाम'],
+  ['Shuru karein', 'Get started', 'शुरू करें'],
+  ['Ye naam aapke bills aur tender application me aayega. Baad me Profile me badal sakte hain.', 'This name will appear on your bills and tender applications. You can change it later in Profile.', 'यह नाम आपके बिल और टेंडर आवेदन में आएगा। बाद में प्रोफ़ाइल में बदल सकते हैं।'],
+  ['Apna naam aur firm ka naam dono daalein.', 'Please enter both your name and your firm name.', 'अपना नाम और फ़र्म का नाम दोनों डालें।'],
+  ['Welcome! 7 din ka free trial shuru', 'Welcome! Your 7-day free trial has started', 'स्वागत है! आपका 7 दिन का फ्री ट्रायल शुरू']
 ];

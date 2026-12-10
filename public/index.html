@@ -238,7 +238,7 @@ const fresh = () => ({ user: null, plan: 'free', on: { Central: false }, saved: 
 let S = fresh(), LOCAL = {};
 try { LOCAL = JSON.parse(localStorage.getItem('tc_local')) || {}; } catch (e) {}
 const save = () => { try { localStorage.setItem('tc_local', JSON.stringify({ seenN: S.seenN, mdist: S.mdist })); } catch (e) {} };
-let R = { s: 'loading', id: null }, hist = [], cat = 'All', q = '', sheet = null, sArg = null, ctx = null, otpSent = false, otpAt = 0, otpPhone = '', otpName = '', busy = false, boqTimer = null;
+let R = { s: 'loading', id: null }, hist = [], cat = 'All', q = '', sheet = null, sArg = null, ctx = null, otpSent = false, otpAt = 0, otpPhone = '', busy = false, boqTimer = null;
 const otpWait = () => Math.max(0, 30 - Math.floor((Date.now() - otpAt) / 1000));
 setInterval(() => { const b = document.getElementById('rsend'); if (!b) return; const w = otpWait(); b.disabled = w > 0 || busy; b.textContent = tr(w ? 'OTP dobara bhejein (' + w + ' sec)' : 'OTP dobara bhejein'); }, 1000);
 
@@ -271,7 +271,8 @@ async function load() {
   S.interest = d.interest.map(u => S.posts.findIndex(p => p.uid === u)).filter(i => i >= 0);
   for (const [u, v] of Object.entries(d.track)) { const i = tI(u); if (i) S.track[i] = v; }
   for (const [u, v] of Object.entries(d.boq)) { const i = tI(u); if (i) S.boq[i] = v; }
-  if (R.s === 'loading' || R.s === 'login') R = { s: 'home' };
+  if (S.user.name === 'Naya contractor') R = { s: 'signup' };
+  else if (R.s === 'loading' || R.s === 'login' || R.s === 'signup') R = { s: 'home' };
   if (R.s === 'myapp' && !S.apps.find(a => a.no === R.id)) R = { s: 'home' };
   if (['detail', 'boq', 'track', 'bidpack'].includes(R.s) && !T[R.id - 1]) R = { s: 'home' };
   const sc = $('.scr'), top = sc ? sc.scrollTop : 0;
@@ -380,11 +381,19 @@ login() {
   <form class="scr" id="lf" style="gap:14px;padding-top:22px">
    ${otpSent ? `<div class="card" style="background:#EEF2FF;font-size:14px">OTP bheja gaya: <b>+91 ${esc(otpPhone)}</b> <button type="button" class="chip" style="height:30px;margin-left:6px" data-a="otpback">Number badlein</button></div>
      <label class="fld">OTP<input id="lo" required inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digit OTP"></label>`
-   : `<label class="fld">Firm / contractor ka naam (naye account ke liye)<input id="ln" placeholder="Jaise: Rakesh Construction" value="${esc(otpName)}"></label>
-     <label class="fld">Mobile number<input id="lm" required type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10 digit mobile" value="${esc(otpPhone)}"></label>`}
+   : `<label class="fld">Mobile number<input id="lm" required type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10 digit mobile" value="${esc(otpPhone)}"></label>`}
    <button class="btn" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Ruko…' : otpSent ? 'Login karein' : 'OTP bhejein'}</button>
    ${otpSent ? `<button type="button" class="btn ghost" id="rsend" data-a="resend" ${busy || otpWait() ? 'disabled' : ''}>${otpWait() ? tr('OTP dobara bhejein (' + otpWait() + ' sec)') : 'OTP dobara bhejein'}</button>` : ''}
-   <div class="note">Naya number = naya account, 7 din free trial ke saath.</div></form>`;
+   <div class="note">Password ki zaroorat nahi. Naya number ho to account apne aap ban jayega, 7 din free trial ke saath.</div></form>`;
+},
+signup() {
+  return `<div class="hd" style="padding:40px 20px 30px"><div class="row"><div class="logo">TC</div><div class="brand">Tender-Connect</div></div>
+  <h1 style="font-size:26px">Swagat hai! Bas ek last step</h1><div style="color:#C7D2FE;font-size:14px">Aapka 7 din ka free trial shuru ho gaya hai.</div></div>
+  <form class="scr" id="suf" style="gap:14px;padding-top:22px">
+   <label class="fld">Aapka naam<input id="so" required maxlength="150" autocomplete="name" placeholder="Jaise: Rakesh Kumar" value="${esc(S.user.owner || '')}"></label>
+   <label class="fld">Firm / company ka naam<input id="sn" required maxlength="150" autocomplete="organization" placeholder="Jaise: Rakesh Construction"></label>
+   <button class="btn" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Ruko…' : 'Shuru karein'}</button>
+   <div class="note">Ye naam aapke bills aur tender application me aayega. Baad me Profile me badal sakte hain.</div></form>`;
 },
 loading() {
   return `<div class="hd" style="padding:40px 20px 30px"><div class="row"><div class="logo">TC</div><div class="brand">Tender-Connect</div></div><h1>Load ho raha hai…</h1></div><div class="scr"><div class="empty">Ek second…</div></div>`;
@@ -779,15 +788,22 @@ document.addEventListener('submit', ev => {
   if (f === 'lf') {
     if (busy) return;
     if (!otpSent) {
-      otpName = ($('#ln').value || '').trim(); otpPhone = $('#lm').value.replace(/\D/g, '').slice(-10);
+      otpPhone = $('#lm').value.replace(/\D/g, '').slice(-10);
       if (!/^[6-9]\d{9}$/.test(otpPhone)) return toast('Sahi 10 digit mobile daalein');
       busy = true; render();
       http('/api/auth/send-otp', { phone: otpPhone }).then(r => { otpSent = true; otpAt = Date.now(); toast(r.test ? 'Test mode: OTP 123456 daalein' : 'OTP bheja gaya'); }, e => toast(e.message)).finally(() => { busy = false; render(); const o = $('#lo'); if (o) o.focus(); });
     } else {
       const otp = $('#lo').value.replace(/\D/g, ''); if (otp.length < 4) return toast('OTP daalein');
       busy = true; render();
-      http('/api/auth/verify-otp', { phone: otpPhone, otp, name: otpName }).then(r => { otpSent = false; toast(r.isNew ? 'Welcome! 7 din ka free trial shuru' : 'Welcome back!'); R = { s: 'loading' }; return load(); }, e => toast(e.message)).finally(() => { busy = false; if (R.s === 'login') render(); });
+      http('/api/auth/verify-otp', { phone: otpPhone, otp }).then(r => { otpSent = false; if (!r.needsProfile) toast('Welcome back!'); R = { s: 'loading' }; return load(); }, e => toast(e.message)).finally(() => { busy = false; if (R.s === 'login') render(); });
     }
+  }
+  if (f === 'suf') {
+    if (busy) return;
+    const owner = $('#so').value.trim(), firm = $('#sn').value.trim();
+    if (!owner || !firm) return toast('Apna naam aur firm ka naam dono daalein.');
+    busy = true; render(); $('#so').value = owner; $('#sn').value = firm;
+    api('signup', { owner, firm }).then(() => { toast('Welcome! 7 din ka free trial shuru'); return load(); }, () => {}).finally(() => { busy = false; if (R.s === 'signup') render(); });
   }
   if (f === 'af') { const t = T[sArg - 1], m = $('#am').value.replace(/\D/g, ''); if (!/^[6-9]\d{9}$/.test(m)) return toast('Sahi 10 digit mobile daalein');
     const btn = ev.target.querySelector('button[type=submit]'); btn.disabled = true;
