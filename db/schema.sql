@@ -239,3 +239,6 @@ create index if not exists chat_messages_contractor_idx on chat_messages (contra
 -- Document files: Cloudflare R2 me (r2_key); purani files bytea me rehti hain jab tak shift na hon
 alter table document_files add column if not exists r2_key text;
 alter table document_files alter column data drop not null;
+
+-- Asli tender: portal link
+alter table tenders add column if not exists url text;

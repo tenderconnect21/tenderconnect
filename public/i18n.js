@@ -655,5 +655,10 @@ window.TC_I18N = [
   ['[APP-{}] Filing fee ka bill bana: {s}, {}. Hisab me dekhein aur UPI se pay karein.', '[APP-{}] Filing fee invoice {s} raised for {}. View it under Accounts and pay via UPI.', '[APP-{}] फ़ाइलिंग फ़ीस का बिल बना: {s}, {}। हिसाब में देखें और UPI से भुगतान करें।'],
   ['ITR for the last 3 years', 'ITR for the last 3 years', 'पिछले 3 साल का ITR'],
   ['Bank solvency certificate', 'Bank solvency certificate', 'बैंक सॉल्वेंसी प्रमाणपत्र'],
-  ['Cancelled cheque', 'Cancelled cheque', 'कैंसिल चेक']
+  ['Cancelled cheque', 'Cancelled cheque', 'कैंसिल चेक'],
+  ['L1 analysis, competitors aur NIT risk', 'L1 analysis, competitors and NIT risks', 'L1 विश्लेषण, प्रतिस्पर्धी और NIT जोखिम'],
+  ['Is tender ka L1 aur NIT analysis hamari team taiyar kar rahi hai. Kitna quote karein, risk kya hai, ya koi bhi sawaal ho to team se poochein, ye free hai.', 'Our team is preparing the L1 and NIT analysis for this tender. For the right quote, risks or any other question, ask the team. It is free.', 'इस टेंडर का L1 और NIT विश्लेषण हमारी टीम तैयार कर रही है। कितना कोट करें, जोखिम क्या है, या कोई भी सवाल हो तो टीम से पूछें, यह मुफ़्त है।'],
+  ['Estimate {}. Item-wise breakdown andaaza hai; asli BOQ ke hisaab se apni lagat daalein.', 'Estimate {}. The item-wise breakdown is approximate; enter your costs as per the actual BOQ.', 'अनुमान {}। आइटम-वार बँटवारा अंदाज़ा है; असली BOQ के हिसाब से अपनी लागत डालें।'],
+  ['Tender: ', 'Tender: ', 'टेंडर: '],
+  ['Portal pe dekhein ↗', 'View on portal ↗', 'पोर्टल पर देखें ↗']
 ];

@@ -231,6 +231,8 @@ function buildT(list) {
     t.boq = (BOQ[t.cat] || BOQ.Civil).map(([n, u, sh], k, a) => { const amt = k === a.length - 1 ? left : Math.round(t.val * sh); left -= amt;
       const ur = u === 'LS' ? amt : Math.round(UNITR[u] * (.9 + hr(sid, k + 20) * .25) * 100) / 100, q = u === 'LS' ? 1 : +(amt / ur).toFixed(2);
       return { n, u, q, r: u === 'LS' ? amt : +(amt / q).toFixed(2) }; });
+    // Asli tender: L1, pichhle results, competitors aur NIT ka data nakli nahi dikhana; jab tak asli data na ho, team se poochne ka option
+    if (!r.sample) { t.l1 = null; t.bids = null; t.past = []; t.comp = []; t.nit = null; }
     return t;
   });
 }
@@ -441,16 +443,17 @@ detail() {
    <div class="row" style="gap:8px"><a class="ib" aria-label="WhatsApp par share karein" href="https://wa.me/?text=${waText(t)}" target="_blank" rel="noopener">${I('share')}</a>
    <button class="ib" aria-label="${sv ? 'Remove from saved' : 'Save tender'}" data-a="save" data-id="${t.id}" style="${sv ? 'background:#F97316;color:#13235B' : ''}">${I('save', 20, sv ? 'currentColor' : 'none')}</button></div></div>
    <div class="row" style="gap:6px"><span class="bdg b-${t.level}">${t.level.toUpperCase()} · ${esc(t.state)}</span><span class="bdg" style="background:#FED7AA;color:#13235B">${t.cat.toUpperCase()}</span></div>
-   <h1>${esc(t.title)}</h1><div style="font-size:13px;color:#C7D2FE">${esc(t.dept)} · Tender ID ${t.tid}</div></div>
+   <h1>${esc(t.title)}</h1><div style="font-size:13px;color:#C7D2FE">${esc(t.dept)} · Tender ID ${esc(t.tid)}${t.url ? ` · <a href="${esc(t.url)}" target="_blank" rel="noopener" style="color:#FED7AA;font-weight:700">Portal pe dekhein ↗</a>` : ''}</div></div>
   <div class="scr">
    ${t.corr ? `<div class="card" style="background:#FEF9C3;border:1px solid #FDE047"><div style="font-weight:700;color:#854D0E;font-size:13px">Corrigendum aaya hai</div><div style="font-size:13px;color:#713F12;margin-top:3px">${esc(t.corr[1])} <span>Purani date ${dt(t.days - t.corr[0])}, nayi date ${dt(t.days)}.</span></div></div>` : ''}
    <div class="card" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px">
-    ${[['Value', rs(t.val)], ['EMD', rs(t.emd)], ['Last date', dt(t.days)], ['Location', t.dist], ['Tender fee', rs(t.fee)], ['Baaki din', t.days + ' din']].map(([k, v]) => `<div><div class="k">${k}</div><div class="v" style="${k === 'Last date' && t.days <= 3 ? 'color:#B91C1C' : ''}">${esc(v)}</div></div>`).join('')}</div>
+    ${[['Value', rs(t.val)], ['EMD', rs(t.emd)], ['Last date', dt(t.days) + (t.endAt && !t.sample ? ', ' + new Date(t.endAt).toLocaleTimeString(LOC(), { hour: 'numeric', minute: '2-digit' }) : '')], ['Location', t.dist], ['Tender fee', rs(t.fee)], ['Baaki din', t.days + ' din']].map(([k, v]) => `<div><div class="k">${k}</div><div class="v" style="${k === 'Last date' && t.days <= 3 ? 'color:#B91C1C' : ''}">${esc(v)}</div></div>`).join('')}</div>
    <div class="card" style="background:#EEF2FF"><div style="font-size:13px;font-weight:700;color:#3730A3;margin-bottom:5px">AI Summary</div>
     <div style="font-size:14px">${full ? esc(t.sum) + ` <span>Class-${ROM[t.maxCls]} ya upar ka registration aur min ${rs(t.minTO)} turnover chahiye.</span>` : esc(t.sum.split('.')[0]) + '… <b>subscribe karke poora padhein</b>'}</div></div>
    ${full ? (e.length ? `<div class="card" style="background:#FEF2F2;border:1px solid #FECACA"><div class="row" style="color:#991B1B">${I('no', 22)}<b>Aap abhi eligible nahi ho</b></div><div style="font-size:13px;color:#991B1B;margin-top:6px">${e.map(esc).join('<br>')}</div><button class="btn sm ghost" style="margin-top:10px" data-a="post" data-id="${t.id}">JV partner dhundhein</button></div>`
       : `<div class="card" style="background:#ECFDF5;border:1px solid #A7F3D0"><div class="row" style="color:#065F46">${I('ok', 22)}<div><b>Aap eligible ho</b><div style="font-size:12px">Aapke profile ke class aur turnover se match</div></div></div></div>`) : proLock('Eligibility, L1 analysis, NIT reader aur BOQ calculator locked')}
    ${full ? `
+   ${t.l1 === null ? `<div class="card"><h2>L1 analysis, competitors aur NIT risk<span class="pro">PRO</span></h2><div style="font-size:14px;color:#334155;margin-top:6px">Is tender ka L1 aur NIT analysis hamari team taiyar kar rahi hai. Kitna quote karein, risk kya hai, ya koi bhi sawaal ho to team se poochein, ye free hai.</div><button class="btn sm" style="margin-top:10px" data-a="askteam" data-id="${t.id}">Team se poochein</button></div>` : `
    <div class="card"><h2>Past results / L1 analysis<span class="pro">PRO</span></h2>
     <div class="row" style="gap:12px;margin:10px 0 6px"><div style="font:700 30px 'Space Grotesk',sans-serif;color:var(--blue)">${t.l1}%</div><div style="font-size:13px;color:#334155">Is tarah ke kaam me L1 aamtaur pe estimate se itna neeche gaya. Average ${t.bids} bidders aaye.</div></div>
     <table class="tbl"><tr><th>Pichhla tender</th><th class="n">Estimate</th><th class="n">L1</th></tr>${t.past.map(p => `<tr><td><div style="font-weight:600">${esc(p.w)}</div><div class="k">${p.m} ${p.y}</div></td><td class="n">${lakh(p.est)}</td><td class="n"><b>${lakh(p.l1)}</b><div class="k">-${p.p}%</div></td></tr>`).join('')}</table></div>
@@ -459,6 +462,7 @@ detail() {
    <div class="card"><h2>AI NIT reader: risk clauses<span class="pro">PRO</span></h2>
     ${t.nit.map(([k, v, l, tip]) => `<div class="flag"><span class="fd" style="background:${l === 'r' ? '#DC2626' : l === 'a' ? '#F59E0B' : '#16A34A'}"></span><div><b>${k}:</b> ${esc(v)}<div class="k" style="font-size:12px">${esc(tip)}</div></div></div>`).join('')}
     <div class="note" style="text-align:left;margin-top:6px">Laal = zyada risk, peela = dhyan dein, hara = theek</div></div>
+   `}
    <div class="card"><div class="row sp"><h2>Documents chahiye</h2><span class="bdg ${vmiss ? 'b-days' : 'b-Central'}">${vmiss ? vmiss + ' missing' : 'Sab ready'}</span></div><div style="font-size:14px;color:#334155;line-height:1.75;margin-top:6px">${t.docs.map(d => '• ' + esc(d[0])).join('<br>')}</div>
     <button class="btn sm ghost" style="margin-top:10px" data-a="go" data-s="bidpack" data-id="${t.id}">Vault se bid pack banayein</button></div>` : ''}
    <div class="tl">
@@ -471,7 +475,7 @@ detail() {
   <div class="foot"><button class="btn ghost" data-a="ask" data-id="${t.id}">Ask about tender</button>${appOf(t.id) ? `<button class="btn" data-a="go" data-s="myapp" data-id="${appOf(t.id).no}">Application dekhein</button>` : `<button class="btn o" data-a="apply" data-id="${t.id}">Apply tender</button>`}</div>`;
 },
 boq() {
-  const t = T[R.id - 1], st = S.boq[t.id] || (S.boq[t.id] = { pct: t.l1, cost: t.boq.map(b => +(b.r * .82).toFixed(2)) });
+  const t = T[R.id - 1], st = S.boq[t.id] || (S.boq[t.id] = { pct: t.l1 ?? 10, cost: t.boq.map(b => +(b.r * .82).toFixed(2)) });
   const quote = t.val * (1 - st.pct / 100), cost = t.boq.reduce((s, b, i) => s + b.q * st.cost[i], 0), prof = quote - cost, m = quote ? prof / quote * 100 : 0;
   return `${hdr('BOQ calculator', esc(t.title))}
   <div class="scr">
@@ -479,7 +483,7 @@ boq() {
     <div><div class="k">Aapka quote</div><div class="v" id="bq">${lakh(quote)}</div></div><div><div class="k">Aapki lagat</div><div class="v" id="bc">${lakh(cost)}</div></div>
     <div><div class="k">Profit</div><div class="v" id="bp" style="color:${prof >= 0 ? '#065F46' : '#B91C1C'}">${lakh(prof)} (${m.toFixed(1)}%)</div></div></div></div>
    <div class="card"><label class="fld">Estimate se kitna % neeche quote karenge?<input id="bpct" inputmode="decimal" value="${st.pct}"></label>
-    <div class="sub" style="margin-top:6px">Pichhle similar tenders me L1 average <b>-${t.l1}%</b> raha. Estimate ${rs(t.val)}.</div></div>
+    <div class="sub" style="margin-top:6px">${t.l1 === null ? `Estimate ${rs(t.val)}. Item-wise breakdown andaaza hai; asli BOQ ke hisaab se apni lagat daalein.` : `Pichhle similar tenders me L1 average <b>-${t.l1}%</b> raha. Estimate ${rs(t.val)}.`}</div></div>
    <div class="card boq"><h2 style="margin-bottom:6px">Item-wise lagat</h2><div class="sub" style="margin:-4px 0 8px">Har item pe apni lagat rate daalein (₹ per unit)</div>
     <table class="tbl"><tr><th>Item</th><th class="n">Dept rate</th><th class="n">Aapki rate</th></tr>
     ${t.boq.map((b, i) => `<tr><td><div style="font-weight:600">${esc(b.n)}</div><div class="k">${b.q.toLocaleString('en-IN')} ${b.u}</div></td><td class="n">${rs(b.r)}</td><td class="n"><input aria-label="Aapki rate ${esc(b.n)}" data-boq="${i}" inputmode="decimal" value="${st.cost[i]}"></td></tr>`).join('')}</table></div>
@@ -724,12 +728,14 @@ const KW = [
       : L3(`Haan, aap eligible ho. Tender me Class-${ROM[t.maxCls]} ya upar aur min ${rs(t.minTO)} turnover chahiye. Aapka Class-${ROM[S.user.cls]} aur ${rs(S.user.turnover)} turnover hai.`,
         `Yes, you are eligible. The tender needs Class-${ROM[t.maxCls]} or higher and a minimum turnover of ${rs(t.minTO)}. You are Class-${ROM[S.user.cls]} with a turnover of ${rs(S.user.turnover)}.`,
         `हाँ, आप पात्र हैं। टेंडर में क्लास-${ROM[t.maxCls]} या ऊपर और न्यूनतम ${rs(t.minTO)} टर्नओवर चाहिए। आपकी क्लास-${ROM[S.user.cls]} और टर्नओवर ${rs(S.user.turnover)} है।`); }],
-  [/quote|kitna bhar|rate|l1|percent|%|बोली/i, t => { const lo = (t.l1 - 1.5).toFixed(1), hi = (t.l1 + 1).toFixed(1);
+  [/quote|kitna bhar|rate|l1|percent|%|बोली/i, t => { if (t.l1 === null) return NO_DATA();
+    const lo = (t.l1 - 1.5).toFixed(1), hi = (t.l1 + 1).toFixed(1);
     return pro() ? L3(`Pichhle similar tenders me L1 estimate se average ${t.l1}% neeche gaya, aur ${t.bids} bidders aaye. ${lo}% se ${hi}% neeche ka quote competitive rahega. Apni lagat BOQ calculator me daal ke profit check kar lein.`,
         `In similar past tenders, L1 came in on average ${t.l1}% below the estimate, with ${t.bids} bidders. A quote ${lo}% to ${hi}% below will be competitive. Enter your costs in the BOQ calculator to check your profit.`,
         `पिछले समान टेंडरों में L1 अनुमान से औसतन ${t.l1}% नीचे गया, और ${t.bids} बोलीदाता आए। ${lo}% से ${hi}% नीचे की बोली प्रतिस्पर्धी रहेगी। अपनी लागत BOQ कैलकुलेटर में डालकर मुनाफ़ा जाँच लें।`)
       : L3('L1 analysis Pro feature hai. ₹199 ke plan me pichhle tenders ka L1 % aur competitors dikhenge.', 'L1 analysis is a Pro feature. The ₹199 plan shows past L1 % and competitors.', 'L1 विश्लेषण प्रो फ़ीचर है। ₹199 के प्लान में पिछले टेंडरों का L1 % और प्रतिस्पर्धी दिखेंगे।'); }],
-  [/risk|clause|penalty|payment|nit|जोखिम|शर्त/i, t => { const pts = t.nit.map(n => tr(n[0] + ':') + ' ' + tr(n[1])), red = t.nit.filter(n => n[2] === 'r').length;
+  [/risk|clause|penalty|payment|nit|जोखिम|शर्त/i, t => { if (!t.nit) return NO_DATA();
+    const pts = t.nit.map(n => tr(n[0] + ':') + ' ' + tr(n[1])), red = t.nit.filter(n => n[2] === 'r').length;
     return pro() ? L3(`NIT ke main points:\n• ${pts.join('\n• ')}\n${red ? 'Laal wale points pe khaas dhyan dein.' : 'Koi bada laal flag nahi hai.'}`,
         `Key points from the NIT:\n• ${pts.join('\n• ')}\n${red ? 'Pay special attention to the red points.' : 'There are no major red flags.'}`,
         `NIT के मुख्य बिंदु:\n• ${pts.join('\n• ')}\n${red ? 'लाल वाले बिंदुओं पर खास ध्यान दें।' : 'कोई बड़ा लाल संकेत नहीं है।'}`)
@@ -749,11 +755,12 @@ const KW = [
   [/kahan|location|site|jagah|where|कहाँ|जगह/i, t => L3(`Ye kaam ${t.dist}, ${t.state} me hai. Department: ${t.dept}.`, `This work is in ${t.dist}, ${t.state}. Department: ${t.dept}.`, `यह काम ${tr(t.dist)}, ${tr(t.state)} में है। विभाग: ${t.dept}।`)],
   [/dsc|digital sign|डिजिटल/i, () => L3('Online tender bharne ke liye Class-3 DSC chahiye. Hamari team 1-2 din me bana deti hai (Tools > Services). Team se baat karne ke liye neeche button dabayein.', 'You need a Class-3 DSC to bid online. Our team can get one made in 1–2 days (Tools > Services). Tap the button below to talk to the team.', 'ऑनलाइन टेंडर भरने के लिए क्लास-3 DSC चाहिए। हमारी टीम 1-2 दिन में बनवा देती है (टूल्स > सेवाएँ)। टीम से बात करने के लिए नीचे बटन दबाएँ।'), 1]
 ];
+const NO_DATA = () => ({ x: L3('Is tender ka L1 aur NIT analysis abhi taiyar ho raha hai. Hamari team tender document dekh ke aapko sahi quote aur risk bata degi. Neeche button dabake team se poochein, ye free hai.', 'L1 and NIT analysis for this tender is still being prepared. Our team will review the tender document and advise you on the right quote and risks. Tap the button below to ask the team, free of charge.', 'इस टेंडर का L1 और NIT विश्लेषण अभी तैयार हो रहा है। हमारी टीम टेंडर दस्तावेज़ देखकर आपको सही बोली और जोखिम बताएगी। नीचे बटन दबाकर टीम से पूछें, यह मुफ़्त है।'), esc: true });
 function aiReply(text) {
   const t = ctx ? T[ctx - 1] : null;
   for (const [re, fn, e] of KW) if (re.test(text)) {
     if (!t && !e) return { x: L3('Kaunse tender ke baare me pooch rahe hain? Koi tender kholke "Ask about tender" dabayein, phir main us tender ki poori detail se jawab dunga.', 'Which tender are you asking about? Open a tender and tap "Ask about this tender", and I will answer with its full details.', 'आप किस टेंडर के बारे में पूछ रहे हैं? कोई टेंडर खोलकर "टेंडर के बारे में पूछें" दबाएँ, फिर मैं उसकी पूरी जानकारी से जवाब दूँगा।') };
-    return { x: fn(t), esc: !!e };
+    const out = fn(t); return typeof out === 'object' ? out : { x: out, esc: !!e };
   }
   return { x: L3('Is sawaal ka pakka jawab tender document (NIT) me saaf nahi likha hai. Hamari team department se confirm karke bata degi, ye bilkul free hai.', 'The tender document (NIT) does not clearly answer this. Our team will confirm with the department, completely free.', 'इस सवाल का पक्का जवाब टेंडर दस्तावेज़ (NIT) में साफ़ नहीं लिखा है। हमारी टीम विभाग से पुष्टि करके बताएगी, यह बिल्कुल मुफ़्त है।'), esc: true };
 }
@@ -809,6 +816,7 @@ document.addEventListener('click', ev => {
   else if (a === 'bidhelp') { ctx = id; sheet = 'apply'; sArg = id; render(); }
   else if (a === 'quick') send(b.textContent);
   else if (a === 'escalate') { const last = [...S.chat].reverse().find(m => m.f === 'me'); ticket(last ? last.x : 'General sawaal'); }
+  else if (a === 'askteam') { ctx = id; setMode('team'); hist.push(R); R = { s: 'ask' }; S.chatUnread = 0; render(); syncChat(); const i = $('#ci'); if (i) { i.value = tr('Tender: ') + T[id - 1].title + ' — '; i.focus(); } }
   else if (a === 'cmode') { setMode(k); render(); const i = $('#ci'); if (i) i.focus(); }
   else if (a === 'clearchat') { S.chat = S.chat.filter(m => m.to || m.ref || m.f === 'team'); render(); api('chat_clear').catch(() => {}); }
   else if (a === 'locdd') { locOpen = !locOpen; render(); }
