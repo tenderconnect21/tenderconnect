@@ -54,7 +54,14 @@ h1{font-size:21px}h2{font-size:16px}
 .k{font-size:11px;color:#64748B}.v{font-size:13px;font-weight:700;white-space:nowrap}
 .blur{filter:blur(5px);user-select:none}
 .lock{position:absolute;right:12px;bottom:12px;background:var(--nav);color:#fff;border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700;display:flex;gap:6px;align-items:center}
-.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;flex:none}
+.locdd{flex:none;position:relative}.locbtn{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;border:1px solid #CBD5E1;border-radius:12px;background:#fff;padding:6px 12px;font-size:14px;font-weight:600;color:#1E3A8A;text-align:left}
+.locbtn .lv{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#0F172A}.locbtn .lv span+span::before{content:", "}
+.locpanel{border:1px solid #CBD5E1;border-radius:12px;background:#fff;margin-top:6px;box-shadow:0 8px 24px rgba(15,23,42,.12);overflow:hidden}
+.locpanel .lscroll{max-height:300px;overflow-y:auto;padding:4px 0}.lgh{font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.04em;padding:10px 14px 4px}
+.lrow{display:flex;align-items:center;gap:10px;padding:0 10px 0 14px;min-height:44px}.lrow label{flex:1;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;min-height:44px;cursor:pointer}
+.lrow input{width:20px;height:20px;accent-color:var(--blue);flex:none}.lrow .only{border:0;background:none;color:var(--blue);font-size:12px;font-weight:700;padding:8px 6px}
+.lfoot{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
 .chip{height:36px;padding:0 14px;border-radius:18px;border:1px solid #CBD5E1;background:#fff;color:#334155;font-size:13px;font-weight:600;white-space:nowrap;flex:none}
 .chip.on{background:#0F172A;color:#fff;border-color:#0F172A}
 .loc{background:var(--blue);color:#fff;font-size:12px;font-weight:600;padding:6px 11px;border-radius:16px;white-space:nowrap}
@@ -246,7 +253,7 @@ try { chatMode = localStorage.getItem('tc_chatmode') === 'team' ? 'team' : 'ai';
 const setMode = m => { chatMode = m; try { localStorage.setItem('tc_chatmode', m); } catch (e) {} };
 try { LOCAL = JSON.parse(localStorage.getItem('tc_local')) || {}; } catch (e) {}
 const save = () => { try { localStorage.setItem('tc_local', JSON.stringify({ seenN: S.seenN, mdist: S.mdist })); } catch (e) {} };
-let R = { s: 'loading', id: null }, hist = [], cat = 'All', q = '', sheet = null, sArg = null, ctx = null, otpSent = false, otpAt = 0, otpPhone = '', busy = false, boqTimer = null;
+let R = { s: 'loading', id: null }, hist = [], cat = 'All', q = '', sheet = null, sArg = null, ctx = null, otpSent = false, otpAt = 0, otpPhone = '', busy = false, boqTimer = null, locOpen = false;
 const otpWait = () => Math.max(0, 30 - Math.floor((Date.now() - otpAt) / 1000));
 setInterval(() => { const b = document.getElementById('rsend'); if (!b) return; const w = otpWait(); b.disabled = w > 0 || busy; b.textContent = tr(w ? 'OTP dobara bhejein (' + w + ' sec)' : 'OTP dobara bhejein'); }, 1000);
 
@@ -419,8 +426,11 @@ home() {
    ${S.apps.filter(a => a.st < 5).length ? `<button class="strip" data-a="go" data-s="myapps" style="background:#EEF2FF;color:#1E3A8A"><span>Aapki <b>${S.apps.filter(a => a.st < 5).length} tender application</b> chal rahi hai</span><b>Dekhein →</b></button>` : ''}
    ${st === 'expired' && hot ? `<div class="strip" style="background:#FEE2E2;color:#991B1B">${I('warn', 18)}<b style="flex:1">${hot} tender ki last date 3 din me hai</b></div>` : ''}
    ${!q && dig.length ? `<div class="row sp"><h2>Aaj ke top ${dig.length} tender aapke liye</h2></div><div class="dg">${dig.map(t => `<button class="mini" data-a="${locked(t) ? 'plan' : 'open'}" data-id="${t.id}"><span class="bdg ${t.days <= 3 ? 'b-hot' : 'b-days'}">${t.days} din</span><div style="font-weight:600;font-size:13px;margin-top:6px;line-height:1.3">${esc(t.title)}</div><div class="sub ${locked(t) ? 'blur' : ''}">${esc(t.dist)} · ${lakh(t.val)}</div></button>`).join('')}</div>` : ''}
-   <div class="row sp"><div class="row" style="gap:6px;color:#1E3A8A;font-size:13px;font-weight:700">${I('pin', 16)}Aapke ON locations</div><button class="chip" style="height:32px" data-a="tab" data-s="profile">Edit</button></div>
-   <div class="row wr" style="gap:6px">${ons.length ? ons.map(o => `<span class="loc">${esc(o)}</span>`).join('') : '<span class="sub">Koi location ON nahi hai. Profile me ON karein.</span>'}</div>
+   <div class="locdd"><button class="locbtn" data-a="locdd" aria-expanded="${locOpen}">${I('pin', 18)}<span style="flex:none">Locations:</span><span class="lv">${ons.length ? ons.slice(0, 2).map(o => `<span>${esc(o)}</span>`).join('') : '<span>Koi location nahi chuni</span>'}</span>${ons.length > 2 ? `<b style="flex:none;font-size:12px;background:#DBEAFE;color:#1E40AF;border-radius:10px;padding:2px 7px">+${ons.length - 2}</b>` : ''}<span style="flex:none;transform:rotate(${locOpen ? 180 : 0}deg)">▾</span></button>
+    ${locOpen ? `<div class="locpanel"><div class="lscroll">
+     ${[['', [['Central', 'Central (All India)']]], ...Object.entries(PLACES).map(([st, ds]) => [st, ds.map(d => [d, d])])].map(([g, items]) => `${g ? `<div class="lgh">${esc(g)}</div>` : ''}${items.map(([k, l]) => { const on = k === 'Central' ? S.on.Central : (S.on[g] && S.on[k]);
+       return `<div class="lrow"><label><input type="checkbox" data-locv="${esc(k)}" data-st="${esc(g)}" ${on ? 'checked' : ''}><span>${esc(l)}</span></label><button class="only" data-a="loconly" data-k="${esc(k)}" data-s="${esc(g)}">Sirf ye</button></div>`; }).join('')}`).join('')}
+    </div><div class="lfoot"><button class="chip" style="height:34px" data-a="locall">Sab chunein</button><button class="chip" style="height:34px" data-a="locnone">Sab hatayein</button><button class="btn sm" style="margin-left:auto" data-a="locdd">Ho gaya</button></div></div>` : ''}</div>
    <div class="chips">${['All','Civil','Electrical','Supply'].map(c => `<button class="chip ${c === cat ? 'on' : ''}" data-a="cat" data-c="${c}">${c}</button>`).join('')}</div>
    <div id="list" style="display:flex;flex-direction:column;gap:12px">${listHTML()}</div></div>${navBar('home')}`;
 },
@@ -755,6 +765,13 @@ function send(text) {
   const cs = $('#cs'); if (cs) { cs.insertAdjacentHTML('beforeend', `<div class="msg ai typing">${esc(tr('AI likh raha hai…'))}</div>`); cs.scrollTop = cs.scrollHeight; }
   setTimeout(() => { const ai = Object.assign({ f: 'ai', at: Date.now() }, aiReply(text)); S.chat.push(ai); if (R.s === 'ask') render(); api('chat', { msgs: [me, ai] }).catch(() => {}); }, 700);
 }
+// Location dropdown: ek ya kai jagah chunein, sirf badli hui jagah server pe jaati hai
+function setLocs(next) {
+  const ch = Object.keys(next).filter(n => !!S.on[n] !== !!next[n]);
+  if (!ch.length) return render();
+  ch.forEach(n => { S.on[n] = next[n]; }); render();
+  Promise.all(ch.map(n => api('loc', { name: n, on: !!next[n] }))).then(() => toast('Locations update ho gayi, feed badal gaya'), () => {});
+}
 function ticket(qtext, kind = 'q', tid = ctx, card = false) {
   setMode('team');
   return api('ticket', { q: qtext, t: tU(tid), kind, card }).then(r => { toast(kind === 'svc' || card ? `Request #${r.no} team ko bhej di. Jawab Ask me aayega.` : `Sawaal #${r.no} team ko bhej diya`); return load(); }, () => {});
@@ -794,6 +811,12 @@ document.addEventListener('click', ev => {
   else if (a === 'escalate') { const last = [...S.chat].reverse().find(m => m.f === 'me'); ticket(last ? last.x : 'General sawaal'); }
   else if (a === 'cmode') { setMode(k); render(); const i = $('#ci'); if (i) i.focus(); }
   else if (a === 'clearchat') { S.chat = S.chat.filter(m => m.to || m.ref || m.f === 'team'); render(); api('chat_clear').catch(() => {}); }
+  else if (a === 'locdd') { locOpen = !locOpen; render(); }
+  else if (a === 'loconly' || a === 'locall' || a === 'locnone') {
+    const next = {}; Object.keys(PLACES).forEach(st => { next[st] = a === 'locall'; PLACES[st].forEach(d => { next[d] = a === 'locall'; }); }); next.Central = a === 'locall';
+    if (a === 'loconly') { next[k] = true; if (b.dataset.s) next[b.dataset.s] = true; }
+    setLocs(next);
+  }
   else if (a === 'tog') { S.on[k] = !S.on[k]; render(); toast(`${k} ${S.on[k] ? 'ON' : 'OFF'}: feed update ho gaya`); api('loc', { name: k, on: S.on[k] }).catch(() => {}); }
   else if (a === 'alert') { S.alerts[k] = !S.alerts[k]; render(); api('alerts', { k, v: S.alerts[k] }).catch(() => {}); }
   else if (a === 'step') { const tr = trk(id); tr[+k] = !tr[+k]; render(); api('step', { t: tU(id), tr }).catch(() => {}); }
@@ -866,6 +889,10 @@ document.addEventListener('input', ev => {
 });
 document.addEventListener('change', ev => {
   const el = ev.target, id = el.id;
+  if (el.dataset.locv !== undefined) { const k = el.dataset.locv, st = el.dataset.st, next = {};
+    if (k === 'Central') next.Central = el.checked;
+    else { next[k] = el.checked; if (el.checked) next[st] = true; else if (!PLACES[st].some(d => d !== k && S.on[d] && S.on[st])) next[st] = false; }
+    setLocs(next); return; }
   if (['pn', 'pc', 'pt'].includes(id)) {
     if (id === 'pn' && el.value.trim()) S.user.name = el.value.trim();
     if (id === 'pc') S.user.cls = +el.value;

@@ -643,5 +643,12 @@ window.TC_I18N = [
   ['Request #{} team ko bhej di. Jawab Ask me aayega.', 'Request #{} sent to our team. The reply will appear in Ask.', 'अनुरोध #{} टीम को भेज दिया। जवाब Ask में आएगा।'],
   ['Sawaal #{} team ko bhej diya', 'Question #{} sent to our team', 'सवाल #{} टीम को भेज दिया'],
   ['Sawaal #{} team ko bhej diya. Jawab isi chat me aayega.', 'Question #{} sent to our team. The reply will appear in this chat.', 'सवाल #{} टीम को भेज दिया। जवाब इसी चैट में आएगा।'],
-  ['Team ka naya message aaya hai', 'New message from the team', 'टीम का नया संदेश आया है']
+  ['Team ka naya message aaya hai', 'New message from the team', 'टीम का नया संदेश आया है'],
+  ['Locations:', 'Locations:', 'जगहें:'],
+  ['Koi location nahi chuni', 'No location selected', 'कोई जगह नहीं चुनी'],
+  ['Sirf ye', 'Only this', 'सिर्फ़ यह'],
+  ['Sab chunein', 'Select all', 'सभी चुनें'],
+  ['Sab hatayein', 'Clear all', 'सभी हटाएँ'],
+  ['Ho gaya', 'Done', 'हो गया'],
+  ['Locations update ho gayi, feed badal gaya', 'Locations updated. Your feed has been refreshed.', 'जगहें अपडेट हो गईं, फ़ीड बदल गई']
 ];
