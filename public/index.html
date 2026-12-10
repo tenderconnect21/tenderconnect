@@ -193,7 +193,7 @@ const ic = {
 };
 const I = (n, s = 20, f = 'none') => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="${f}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic[n]}</svg>`;
 
-const PLACES = { 'Bihar': ['Patna', 'Gaya', 'Nalanda', 'Muzaffarpur'], 'Jharkhand': ['Ranchi', 'Dhanbad'], 'Uttar Pradesh': ['Lucknow'] };
+const PLACES = { 'Bihar': ['Patna', 'Araria', 'Arwal', 'Aurangabad', 'Banka', 'Begusarai', 'Bhagalpur', 'Bhojpur', 'Buxar', 'Darbhanga', 'East Champaran', 'Gaya', 'Gopalganj', 'Jamui', 'Jehanabad', 'Kaimur', 'Katihar', 'Khagaria', 'Kishanganj', 'Lakhisarai', 'Madhepura', 'Madhubani', 'Munger', 'Muzaffarpur', 'Nalanda', 'Nawada', 'Purnia', 'Rohtas', 'Saharsa', 'Samastipur', 'Saran', 'Sheikhpura', 'Sheohar', 'Sitamarhi', 'Siwan', 'Supaul', 'Vaishali', 'West Champaran'], 'Jharkhand': ['Ranchi', 'Dhanbad'], 'Uttar Pradesh': ['Lucknow'] };
 const DOCS = {
   Civil: [['PWD / RWD registration certificate', 'reg'], ['GST registration', 'gst'], ['PAN', 'pan'], ['Last 3 saal ka ITR', 'itr'], ['CA turnover certificate', 'to'], ['Similar work completion certificate', 'exp'], ['Valid Class-3 DSC', 'dsc']],
   Electrical: [['Electrical contractor licence', 'elic'], ['GST registration', 'gst'], ['PAN', 'pan'], ['Last 3 saal ka ITR', 'itr'], ['CA turnover certificate', 'to'], ['Similar work completion certificate', 'exp'], ['Valid Class-3 DSC', 'dsc']],
@@ -329,6 +329,7 @@ const vstat = v => { if (v.st === 'none') return ['Upload nahi hua', '#475569', 
 const STEPS = ['Documents ready kiye', 'Tender fee jama ki', 'EMD jama kiya', 'Technical bid upload', 'Financial bid (BOQ) upload', 'Final submit + acknowledgement'];
 const APPST = ['Request aayi', 'Team ne contact kiya', 'Documents mil gaye', 'Filing fee paid', 'Bid submit ho gayi', 'Result aaya'];
 const STAFF = ['Ritika', 'Amit', 'Pooja'];
+const vtxt = v => v > 0 ? rs(v) : 'Not disclosed';
 const ffee = t => { const s = S.settings.slabs || [1499, 2899, 4999, 8499]; return t.val < 1e6 ? s[0] : t.val < 5e6 ? s[1] : t.val < 1e7 ? s[2] : s[3]; };
 const ago = at => { const m = Math.floor((Date.now() - at) / 60000); return m < 1 ? 'abhi' : m < 60 ? m + ' min pehle' : Math.floor(m / 60) + ' ghante pehle'; };
 const appOf = id => S.apps.find(a => a.t === id && a.st < 5);
@@ -341,7 +342,7 @@ const events = () => { const ids = [...new Set([...S.saved, ...T.filter(isOn).ma
   ids.forEach(id => { const t = T[id - 1]; if (t.days > 5) ev.push({ d: t.days - 5, ty: 'Pre-bid meeting', t }); ev.push({ d: t.days, ty: 'Bid last date', t }); ev.push({ d: t.days + 2, ty: 'Technical bid opening', t }); });
   return ev.sort((a, b) => a.d - b.d); };
 const notifs = () => {
-  const n = T.filter(t => isOn(t) && t.isNew).slice(0, 3).map(t => ({ t: `Naya tender: ${t.title}`, s: `${t.dist} · ${rs(t.val)}`, id: t.id }));
+  const n = T.filter(t => isOn(t) && t.isNew).slice(0, 3).map(t => ({ t: `Naya tender: ${t.title}`, s: `${t.dist} · ${vtxt(t.val)}`, id: t.id }));
   T.filter(t => t.corr && (isOn(t) || S.saved.includes(t.id))).forEach(t => n.unshift({ t: `Corrigendum: ${t.title}`, s: t.corr[1], id: t.id }));
   S.saved.map(id => T[id - 1]).filter(t => t.days <= 5).forEach(t => n.unshift({ t: `Last date paas hai: ${t.title}`, s: `Sirf ${t.days} din baaki`, id: t.id }));
   S.vault.filter(v => { const d = daysTo(v.e); return v.st === 'locked' && d !== null && d <= 30; }).forEach(v => n.unshift({ t: `Document alert: ${v.n}`, s: vstat(v)[0] + ' · renew karwayein', go: 'vault' }));
@@ -364,7 +365,7 @@ function card(t) {
   return `<button class="card" data-a="${L ? 'plan' : 'open'}" data-id="${t.id}">
   <div class="row sp"><span class="bdg b-${t.level}">${t.level.toUpperCase()} · ${esc(t.level === 'Central' ? t.dept.split(' ')[0] : t.dist)}</span><span class="row" style="gap:5px">${t.corr ? '<span class="bdg b-cor">Corrigendum</span>' : ''}<span class="bdg ${hot ? 'b-hot' : 'b-days'}">${hot ? 'Sirf ' + t.days + ' din' : t.days + ' din'}</span></span></div>
   <div class="tt">${esc(t.title)}</div><div class="sub">${esc(t.dept)} · ${esc(t.dist)}, ${esc(t.state)}</div>
-  <div class="g3 ${L ? 'blur' : ''}"><div><div class="k">Value</div><div class="v">${rs(t.val)}</div></div><div><div class="k">EMD</div><div class="v">${rs(t.emd)}</div></div><div><div class="k">Last date</div><div class="v">${dt(t.days)}</div></div></div>
+  <div class="g3 ${L ? 'blur' : ''}"><div><div class="k">Value</div><div class="v">${vtxt(t.val)}</div></div><div><div class="k">EMD</div><div class="v">${rs(t.emd)}</div></div><div><div class="k">Last date</div><div class="v">${dt(t.days)}</div></div></div>
   ${tr && done ? `<div style="margin-top:10px"><div class="row sp k"><span>Bid progress</span><span>${done}/${STEPS.length}</span></div><div class="bar"><i style="width:${done / STEPS.length * 100}%"></i></div></div>` : ''}
   ${L ? `<span class="lock">${I('lock', 14)}Unlock ₹199</span>` : ''}</button>`;
 }
@@ -381,7 +382,7 @@ function strip() {
   if (st === 'trial') return `<button class="strip" data-a="plan" style="background:#FFF7ED;color:#9A3412"><span>Free trial: <b>${S.trialLeft} din baaki</b></span><b>Plan lein ₹199 →</b></button>`;
   return `<button class="strip" data-a="plan" style="background:#FEE2E2;color:#991B1B"><span><b>Trial khatam ho gaya.</b> Sirf 3 tender khule hain</span><b>Unlock →</b></button>`;
 }
-const waText = t => encodeURIComponent(`*${t.title}*\n${t.dept}, ${t.dist}\nValue: ${rs(t.val)} | EMD: ${rs(t.emd)}\nLast date: ${dt(t.days)}\nTender ID: ${t.tid}\n\nTender-Connect app par dekha`);
+const waText = t => encodeURIComponent(`*${t.title}*\n${t.dept}, ${t.dist}\nValue: ${vtxt(t.val)} | EMD: ${rs(t.emd)}\nLast date: ${dt(t.days)}\nTender ID: ${t.tid}\n\nTender-Connect app par dekha`);
 
 const V = {
 lang() {
@@ -427,7 +428,7 @@ home() {
    ${dueAmt() > 0 ? `<button class="strip" data-a="go" data-s="ledger" style="background:#FEF2F2;color:#991B1B"><span><b>${rs(dueAmt())} due</b> hai aapke hisab me</span><b>Ledger →</b></button>` : ''}
    ${S.apps.filter(a => a.st < 5).length ? `<button class="strip" data-a="go" data-s="myapps" style="background:#EEF2FF;color:#1E3A8A"><span>Aapki <b>${S.apps.filter(a => a.st < 5).length} tender application</b> chal rahi hai</span><b>Dekhein →</b></button>` : ''}
    ${st === 'expired' && hot ? `<div class="strip" style="background:#FEE2E2;color:#991B1B">${I('warn', 18)}<b style="flex:1">${hot} tender ki last date 3 din me hai</b></div>` : ''}
-   ${!q && dig.length ? `<div class="row sp"><h2>Aaj ke top ${dig.length} tender aapke liye</h2></div><div class="dg">${dig.map(t => `<button class="mini" data-a="${locked(t) ? 'plan' : 'open'}" data-id="${t.id}"><span class="bdg ${t.days <= 3 ? 'b-hot' : 'b-days'}">${t.days} din</span><div style="font-weight:600;font-size:13px;margin-top:6px;line-height:1.3">${esc(t.title)}</div><div class="sub ${locked(t) ? 'blur' : ''}">${esc(t.dist)} · ${lakh(t.val)}</div></button>`).join('')}</div>` : ''}
+   ${!q && dig.length ? `<div class="row sp"><h2>Aaj ke top ${dig.length} tender aapke liye</h2></div><div class="dg">${dig.map(t => `<button class="mini" data-a="${locked(t) ? 'plan' : 'open'}" data-id="${t.id}"><span class="bdg ${t.days <= 3 ? 'b-hot' : 'b-days'}">${t.days} din</span><div style="font-weight:600;font-size:13px;margin-top:6px;line-height:1.3">${esc(t.title)}</div><div class="sub ${locked(t) ? 'blur' : ''}">${esc(t.dist)} · ${(t.val > 0 ? lakh(t.val) : vtxt(0))}</div></button>`).join('')}</div>` : ''}
    <div class="locdd"><button class="locbtn" data-a="locdd" aria-expanded="${locOpen}">${I('pin', 18)}<span style="flex:none">Locations:</span><span class="lv">${ons.length ? ons.slice(0, 2).map(o => `<span>${esc(o)}</span>`).join('') : '<span>Koi location nahi chuni</span>'}</span>${ons.length > 2 ? `<b style="flex:none;font-size:12px;background:#DBEAFE;color:#1E40AF;border-radius:10px;padding:2px 7px">+${ons.length - 2}</b>` : ''}<span style="flex:none;transform:rotate(${locOpen ? 180 : 0}deg)">▾</span></button>
     ${locOpen ? `<div class="locpanel"><div class="lscroll">
      ${[['', [['Central', 'Central (All India)']]], ...Object.entries(PLACES).map(([st, ds]) => [st, ds.map(d => [d, d])])].map(([g, items]) => `${g ? `<div class="lgh">${esc(g)}</div>` : ''}${items.map(([k, l]) => { const on = k === 'Central' ? S.on.Central : (S.on[g] && S.on[k]);
@@ -447,7 +448,7 @@ detail() {
   <div class="scr">
    ${t.corr ? `<div class="card" style="background:#FEF9C3;border:1px solid #FDE047"><div style="font-weight:700;color:#854D0E;font-size:13px">Corrigendum aaya hai</div><div style="font-size:13px;color:#713F12;margin-top:3px">${esc(t.corr[1])} <span>Purani date ${dt(t.days - t.corr[0])}, nayi date ${dt(t.days)}.</span></div></div>` : ''}
    <div class="card" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px">
-    ${[['Value', rs(t.val)], ['EMD', rs(t.emd)], ['Last date', dt(t.days) + (t.endAt && !t.sample ? ', ' + new Date(t.endAt).toLocaleTimeString(LOC(), { hour: 'numeric', minute: '2-digit' }) : '')], ['Location', t.dist], ['Tender fee', rs(t.fee)], ['Baaki din', t.days + ' din']].map(([k, v]) => `<div><div class="k">${k}</div><div class="v" style="${k === 'Last date' && t.days <= 3 ? 'color:#B91C1C' : ''}">${esc(v)}</div></div>`).join('')}</div>
+    ${[['Value', vtxt(t.val)], ['EMD', rs(t.emd)], ['Last date', dt(t.days) + (t.endAt && !t.sample ? ', ' + new Date(t.endAt).toLocaleTimeString(LOC(), { hour: 'numeric', minute: '2-digit' }) : '')], ['Location', t.dist], ['Tender fee', rs(t.fee)], ['Baaki din', t.days + ' din']].map(([k, v]) => `<div><div class="k">${k}</div><div class="v" style="${k === 'Last date' && t.days <= 3 ? 'color:#B91C1C' : ''}">${esc(v)}</div></div>`).join('')}</div>
    <div class="card" style="background:#EEF2FF"><div style="font-size:13px;font-weight:700;color:#3730A3;margin-bottom:5px">AI Summary</div>
     <div style="font-size:14px">${full ? esc(t.sum) + ` <span>Class-${ROM[t.maxCls]} ya upar ka registration aur min ${rs(t.minTO)} turnover chahiye.</span>` : esc(t.sum.split('.')[0]) + '… <b>subscribe karke poora padhein</b>'}</div></div>
    ${full ? (e.length ? `<div class="card" style="background:#FEF2F2;border:1px solid #FECACA"><div class="row" style="color:#991B1B">${I('no', 22)}<b>Aap abhi eligible nahi ho</b></div><div style="font-size:13px;color:#991B1B;margin-top:6px">${e.map(esc).join('<br>')}</div><button class="btn sm ghost" style="margin-top:10px" data-a="post" data-id="${t.id}">JV partner dhundhein</button></div>`
@@ -483,7 +484,7 @@ boq() {
     <div><div class="k">Aapka quote</div><div class="v" id="bq">${lakh(quote)}</div></div><div><div class="k">Aapki lagat</div><div class="v" id="bc">${lakh(cost)}</div></div>
     <div><div class="k">Profit</div><div class="v" id="bp" style="color:${prof >= 0 ? '#065F46' : '#B91C1C'}">${lakh(prof)} (${m.toFixed(1)}%)</div></div></div></div>
    <div class="card"><label class="fld">Estimate se kitna % neeche quote karenge?<input id="bpct" inputmode="decimal" value="${st.pct}"></label>
-    <div class="sub" style="margin-top:6px">${t.l1 === null ? `Estimate ${rs(t.val)}. Item-wise breakdown andaaza hai; asli BOQ ke hisaab se apni lagat daalein.` : `Pichhle similar tenders me L1 average <b>-${t.l1}%</b> raha. Estimate ${rs(t.val)}.`}</div></div>
+    <div class="sub" style="margin-top:6px">${t.l1 === null ? `Estimate ${vtxt(t.val)}. Item-wise breakdown andaaza hai; asli BOQ ke hisaab se apni lagat daalein.` : `Pichhle similar tenders me L1 average <b>-${t.l1}%</b> raha. Estimate ${rs(t.val)}.`}</div></div>
    <div class="card boq"><h2 style="margin-bottom:6px">Item-wise lagat</h2><div class="sub" style="margin:-4px 0 8px">Har item pe apni lagat rate daalein (₹ per unit)</div>
     <table class="tbl"><tr><th>Item</th><th class="n">Dept rate</th><th class="n">Aapki rate</th></tr>
     ${t.boq.map((b, i) => `<tr><td><div style="font-weight:600">${esc(b.n)}</div><div class="k">${b.q.toLocaleString('en-IN')} ${b.u}</div></td><td class="n">${rs(b.r)}</td><td class="n"><input aria-label="Aapki rate ${esc(b.n)}" data-boq="${i}" inputmode="decimal" value="${st.cost[i]}"></td></tr>`).join('')}</table></div>
