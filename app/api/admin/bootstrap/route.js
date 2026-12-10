@@ -7,9 +7,9 @@ export const dynamic = 'force-dynamic'
 
 export async function GET() {
   const aid = await currentAdminId()
-  if (!aid) return jsonError('Admin login karein.', 401)
+  if (!aid) return jsonError('Please sign in.', 401)
   const [me] = await sql`select name, role, mobile from team_members where id = ${aid} and active`
-  if (!me) return jsonError('Admin access band hai.', 403)
+  if (!me) return jsonError('Your admin access has been disabled.', 403)
   const [settings, clients, tenders, apps, events, docs, bills, rcpts, tix, staff, alerts] = await Promise.all([
     getSettings(),
     sql`select * from contractors order by created_at desc`,

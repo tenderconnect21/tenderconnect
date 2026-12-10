@@ -15,21 +15,21 @@ const ev = (appId, kind, body, done = null) => sql`insert into application_event
 
 export async function POST(req) {
   const aid = await currentAdminId()
-  if (!aid) return jsonError('Admin login karein.', 401)
+  if (!aid) return jsonError('Please sign in.', 401)
   const [me] = await sql`select id, name, role from team_members where id = ${aid} and active`
-  if (!me) return jsonError('Admin access band hai.', 403)
+  if (!me) return jsonError('Your admin access has been disabled.', 403)
   const b = await req.json().catch(() => ({}))
 
   switch (b.type) {
     case 'app_stage': {
-      const a = await appByNo(b.no); if (!a) return jsonError('Application nahi mili')
+      const a = await appByNo(b.no); if (!a) return jsonError('Application not found.')
       const st = Math.min(5, Math.max(0, parseInt(b.st) || 0))
       await sql`update applications set stage = ${st} where id = ${a.id}`
       await ev(a.id, 'status', 'Status update: ' + APPST[st])
       return ok()
     }
     case 'app_assign': {
-      const a = await appByNo(b.no); if (!a) return jsonError('Application nahi mili')
+      const a = await appByNo(b.no); if (!a) return jsonError('Application not found.')
       const s = clean(b.staff, 60)
       await sql`update applications set assigned_to = ${s || null} where id = ${a.id}`
       if (s) await ev(a.id, 'note', s + ' aapka case dekh rahe hain')
@@ -37,14 +37,14 @@ export async function POST(req) {
     }
     case 'app_msg':
     case 'app_docreq': {
-      const a = await appByNo(b.no); if (!a) return jsonError('Application nahi mili')
-      const x = clean(b.x, 1000); if (!x) return jsonError('Message likhein')
+      const a = await appByNo(b.no); if (!a) return jsonError('Application not found.')
+      const x = clean(b.x, 1000); if (!x) return jsonError('Please enter a message.')
       await ev(a.id, b.type === 'app_docreq' ? 'doc_request' : 'note', x, b.type === 'app_docreq' ? false : null)
       if (a.stage === 0) await sql`update applications set stage = 1 where id = ${a.id}`
       return ok()
     }
     case 'app_bill': {
-      const a = await appByNo(b.no); if (!a) return jsonError('Application nahi mili')
+      const a = await appByNo(b.no); if (!a) return jsonError('Application not found.')
       const [t] = await sql`select title from tenders where id = ${a.tender_id}`
       const tx = Math.round(a.filing_fee / 1.18)
       const bill = await addBill(a.contractor_id, `Tender filing fee: ${t.title.slice(0, 60)} (APP-${a.app_no})`, tx, true)
@@ -53,32 +53,32 @@ export async function POST(req) {
       return ok()
     }
     case 'app_paid': {
-      const a = await appByNo(b.no); if (!a) return jsonError('Application nahi mili')
+      const a = await appByNo(b.no); if (!a) return jsonError('Application not found.')
       await sql`update applications set fee_paid = true, stage = greatest(stage, 3) where id = ${a.id}`
       await ev(a.id, 'payment', 'Filing fee mil gayi. Dhanyavaad!')
       return ok()
     }
     case 'app_result': {
-      const a = await appByNo(b.no); if (!a) return jsonError('Application nahi mili')
+      const a = await appByNo(b.no); if (!a) return jsonError('Application not found.')
       const r = b.r === 'won' ? 'won' : 'lost'
       await sql`update applications set result = ${r}, stage = 5 where id = ${a.id}`
       await ev(a.id, 'result', r === 'won' ? 'Result: Aap L1 aaye! Tender aapko mila.' : 'Result: Is baar tender nahi mila.')
       return ok()
     }
     case 'doc_lock':
-      if (!isUuid(b.uid)) return jsonError('Galat data')
+      if (!isUuid(b.uid)) return jsonError('Invalid request.')
       await sql`update documents set status = 'locked', reject_note = null, reviewed_by = ${me.id}, reviewed_at = now(), updated_at = now() where id = ${b.uid} and file_name is not null`
       return ok()
     case 'doc_reject':
-      if (!isUuid(b.uid)) return jsonError('Galat data')
+      if (!isUuid(b.uid)) return jsonError('Invalid request.')
       await sql`update documents set status = 'rejected', reject_note = ${clean(b.note, 200) || 'Document saaf nahi hai'}, reviewed_by = ${me.id}, reviewed_at = now(), updated_at = now() where id = ${b.uid}`
       return ok()
     case 'doc_unlock':
-      if (!isUuid(b.uid)) return jsonError('Galat data')
+      if (!isUuid(b.uid)) return jsonError('Invalid request.')
       await sql`update documents set status = 'pending', updated_at = now() where id = ${b.uid}`
       return ok()
     case 'doc_upload': {
-      if (!isUuid(b.c)) return jsonError('Client chunein')
+      if (!isUuid(b.c)) return jsonError('Please select a client.')
       const f = decodeFile(b.file); if (f.error) return jsonError(f.error)
       const k = clean(b.k, 20) || 'oth', n = clean(b.n, 120) || 'Document', e = /^\d{4}-\d{2}-\d{2}$/.test(b.e || '') ? b.e : null
       let [d] = k === 'oth' ? [] : await sql`select id from documents where contractor_id = ${b.c} and doc_key = ${k} order by created_at limit 1`
@@ -88,34 +88,34 @@ export async function POST(req) {
       return ok()
     }
     case 'bill_add': {
-      if (!isUuid(b.c)) return jsonError('Client chunein')
-      const tx = Math.max(0, parseInt(b.tx) || 0); if (!tx) return jsonError('Amount daalein')
+      if (!isUuid(b.c)) return jsonError('Please select a client.')
+      const tx = Math.max(0, parseInt(b.tx) || 0); if (!tx) return jsonError('Please enter an amount.')
       const bill = await addBill(b.c, clean(b.desc, 300) || 'Service', tx, !!b.gst)
       return ok(bill)
     }
     case 'rcpt_add': {
-      if (!isUuid(b.c)) return jsonError('Client chunein')
-      const amt = Math.max(0, parseInt(b.amt) || 0); if (!amt) return jsonError('Amount daalein')
+      if (!isUuid(b.c)) return jsonError('Please select a client.')
+      const amt = Math.max(0, parseInt(b.amt) || 0); if (!amt) return jsonError('Please enter an amount.')
       const r = await addReceipt(b.c, amt, clean(b.mode, 30) || 'UPI', clean(b.ref, 80))
       return ok(r)
     }
     case 'remind':
-      if (!isUuid(b.c)) return jsonError('Galat data')
+      if (!isUuid(b.c)) return jsonError('Invalid request.')
       await sql`update contractors set remind_at = now() where id = ${b.c}`
       return ok()
     case 'ticket_reply': {
-      const x = clean(b.x, 2000); if (!x) return jsonError('Jawab likhein')
+      const x = clean(b.x, 2000); if (!x) return jsonError('Please enter a reply.')
       const [k] = await sql`update tickets set reply = ${x}, replied_at = now() where ticket_no = ${parseInt(b.no) || 0} returning contractor_id`
       if (k) await sql`insert into chat_messages (contractor_id, sender, body) values (${k.contractor_id}, 'team', ${x})`
       return ok()
     }
     case 'tender_publish':
-      if (!isUuid(b.uid)) return jsonError('Galat data')
+      if (!isUuid(b.uid)) return jsonError('Invalid request.')
       await sql`update tenders set status = 'live' where id = ${b.uid}`
       return ok()
     case 'tender_add': {
       const title = clean(b.title, 300), dept = clean(b.dept, 200), val = Math.max(0, parseInt(b.val) || 0), days = Math.min(120, Math.max(1, parseInt(b.days) || 10))
-      if (!title || !dept || !val) return jsonError('Naam, department aur value bharein')
+      if (!title || !dept || !val) return jsonError('Please enter the title, department and value.')
       const level = ['Central', 'State', 'Local'].includes(b.level) ? b.level : 'State', cat = ['Civil', 'Electrical', 'Supply'].includes(b.cat) ? b.cat : 'Civil'
       await sql`insert into tenders (source, source_ref, title, department, level, state, district, category, value, emd, tender_fee, bid_end_at, min_class, min_turnover, ai_summary, status)
         values ('Manual', ${'M' + Date.now()}, ${title}, ${dept}, ${level}, ${clean(b.state, 60) || 'Bihar'}, ${clean(b.dist, 60) || 'Patna'}, ${cat}, ${val}, ${Math.round(val * 0.02)}, ${parseInt(b.fee) || 0},
@@ -123,27 +123,27 @@ export async function POST(req) {
       return ok()
     }
     case 'lead':
-      if (!isUuid(b.c)) return jsonError('Galat data')
+      if (!isUuid(b.c)) return jsonError('Invalid request.')
       await sql`update contractors set lead_status = ${clean(b.v, 30)} where id = ${b.c}`
       return ok()
     case 'plan_pro': {
-      if (!isUuid(b.c)) return jsonError('Galat data')
+      if (!isUuid(b.c)) return jsonError('Invalid request.')
       const months = Math.min(12, Math.max(1, parseInt(b.months) || 1))
       await sql`update contractors set plan = 'pro', pro_until = greatest(coalesce(pro_until, now()), now()) + make_interval(months => ${months}::int), lead_status = 'Converted' where id = ${b.c}`
       return ok()
     }
     case 'client_note':
-      if (!isUuid(b.c)) return jsonError('Galat data')
+      if (!isUuid(b.c)) return jsonError('Invalid request.')
       await sql`update contractors set internal_note = ${clean(b.x, 2000)} where id = ${b.c}`
       return ok()
     case 'staff_add': {
-      if (me.role !== 'owner') return jsonError('Sirf owner staff add kar sakta hai', 403)
-      const m = String(b.m || '').replace(/\D/g, ''); if (!isMobile(m)) return jsonError('Sahi 10 digit mobile daalein')
+      if (me.role !== 'owner') return jsonError('Only the owner can add staff.', 403)
+      const m = String(b.m || '').replace(/\D/g, ''); if (!isMobile(m)) return jsonError('Please enter a valid 10-digit mobile number.')
       await sql`insert into team_members (name, mobile, role, work) values (${clean(b.n, 80) || 'Staff'}, ${m}, 'staff', ${clean(b.r, 80)}) on conflict (mobile) do update set active = true, name = excluded.name, work = excluded.work`
       return ok()
     }
     case 'settings': {
-      if (me.role !== 'owner') return jsonError('Sirf owner settings badal sakta hai', 403)
+      if (me.role !== 'owner') return jsonError('Only the owner can change settings.', 403)
       const put = (k, v) => sql`insert into settings (key, value) values (${k}, ${JSON.stringify(v)}::jsonb) on conflict (key) do update set value = excluded.value`
       await put('alert_email', clean(b.email, 120)); await put('alert_whatsapp', String(b.wa || '').replace(/\D/g, '').slice(0, 10))
       await put('sla_minutes', Math.max(5, parseInt(b.sla) || 30)); await put('subscription_price', Math.max(1, parseInt(b.price) || 199))

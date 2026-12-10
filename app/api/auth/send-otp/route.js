@@ -9,7 +9,7 @@ export async function POST(req) {
   if (!digits) return jsonError('Sahi 10 digit mobile number daalein.')
   if (admin) {
     const [m] = await sql`select id from team_members where mobile = ${digits} and active`
-    if (!m) return jsonError('Ye number admin team me nahi hai.', 403)
+    if (!m) return jsonError('This number is not registered as an admin team member.', 403)
   }
   const result = await sendOtp(digits)
   if (!result.ok) return jsonError(result.error, result.status)

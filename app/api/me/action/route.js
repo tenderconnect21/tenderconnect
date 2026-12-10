@@ -4,6 +4,7 @@ import { sql } from '@/lib/db'
 import { APPST, adminAlert, clean, decodeFile, filingFee, getSettings, isMobile, missingDocs, planOf } from '@/lib/data'
 
 export const dynamic = 'force-dynamic'
+const WHEN_EN = { 'Abhi turant': 'Immediately', 'Aaj shaam 5-7 baje': 'Today, 5–7 pm', 'Kal subah 10-12 baje': 'Tomorrow, 10 am–12 pm' }
 const ok = (extra = {}) => NextResponse.json({ success: true, ...extra })
 const isUuid = v => /^[0-9a-f-]{36}$/i.test(String(v || ''))
 
@@ -23,7 +24,7 @@ export async function POST(req) {
       const owner = clean(b.owner, 150), firm = clean(b.firm, 150)
       if (!owner || !firm) return jsonError('Apna naam aur firm ka naam dono daalein.')
       await sql`update contractors set owner_name = ${owner}, firm_name = ${firm} where id = ${uid}`
-      await adminAlert(`Naya contractor: ${firm}`, `${owner} · Mobile: +91 ${c.mobile} · 7 din trial shuru`)
+      await adminAlert(`New contractor: ${firm}`, `${owner} · Mobile: +91 ${c.mobile} · 7-day trial started`)
       return ok()
     }
     case 'profile': {
@@ -70,7 +71,7 @@ export async function POST(req) {
       const t = isUuid(b.t) ? b.t : null, kind = b.kind === 'svc' ? 'svc' : 'q'
       const [k] = await sql`insert into tickets (contractor_id, tender_id, kind, question) values (${uid}, ${t}, ${kind}, ${q}) returning ticket_no`
       if (b.toChat !== false) await sql`insert into chat_messages (contractor_id, sender, body) values (${uid}, 'sys', ${`Ticket #${k.ticket_no} ban gaya. Team ka jawab isi chat me aayega, aapko notification bhi milega.`})`
-      await adminAlert(`${kind === 'svc' ? 'Service request' : 'Support sawaal'} #${k.ticket_no}: ${c.firm_name}`, `+91 ${c.mobile} · ${q}`)
+      await adminAlert(`${kind === 'svc' ? 'Service request' : 'Support query'} #${k.ticket_no}: ${c.firm_name}`, `+91 ${c.mobile} · ${q}`)
       return ok({ no: k.ticket_no })
     }
     case 'apply': {
@@ -86,8 +87,8 @@ export async function POST(req) {
       const [a] = await sql`insert into applications (contractor_id, tender_id, contact_name, contact_mobile, call_time, note, filing_fee, missing_docs)
         values (${uid}, ${t.id}, ${name}, ${mobile}, ${when}, ${note}, ${fee}, ${JSON.stringify(miss)}::jsonb) returning id, app_no`
       await sql`insert into application_events (application_id, by_team, kind, body) values (${a.id}, false, 'note', ${'Apply request bheji. Call time: ' + when})`
-      await adminAlert(`Naya tender apply: ${name} · APP-${a.app_no}`,
-        `Contractor: ${name}\nMobile: +91 ${mobile}\nCall time: ${when}\nTender: ${t.title}\nDepartment: ${t.department}, ${t.district}\nValue: ₹${Number(t.value).toLocaleString('en-IN')} | EMD: ₹${Number(t.emd).toLocaleString('en-IN')}\nMissing documents: ${miss.join(', ') || 'Koi nahi'}\nFiling fee: ₹${fee}\nNote: ${note || '-'}`)
+      await adminAlert(`New tender application: ${name} · APP-${a.app_no}`,
+        `Contractor: ${name}\nMobile: +91 ${mobile}\nPreferred call time: ${WHEN_EN[when] || when}\nTender: ${t.title}\nDepartment: ${t.department}, ${t.district}\nValue: ₹${Number(t.value).toLocaleString('en-IN')} | EMD: ₹${Number(t.emd).toLocaleString('en-IN')}\nMissing documents: ${miss.map(m => m === 'Last 3 saal ka ITR' ? 'ITR for the last 3 years' : m).join(', ') || 'None'}\nFiling fee: ₹${fee}\nNote: ${note || '-'}`)
       return ok({ no: a.app_no })
     }
     case 'pay_claim': {
@@ -97,7 +98,7 @@ export async function POST(req) {
         const [a] = await sql`select id, app_no from applications where contractor_id = ${uid} and app_no = ${parseInt(b.app)}`
         if (a) await sql`insert into application_events (application_id, by_team, kind, body) values (${a.id}, false, 'payment', ${`₹${amt} UPI se pay kiya, team check kare (ref: ${clean(b.ref, 60) || '-'})`})`
       }
-      await adminAlert(`Payment claim: ${c.firm_name} · ₹${amt}`, `${what} · UPI ref: ${clean(b.ref, 60) || '-'} · +91 ${c.mobile}. Bank me check karke Hisab me receipt banayein.`)
+      await adminAlert(`Payment claim: ${c.firm_name} · ₹${amt}`, `${what.replace('1 mahina', '1 month').replace('Due payment (Hisab)', 'Due payment')} · UPI ref: ${clean(b.ref, 60) || '-'} · +91 ${c.mobile}. Please verify in the bank account and record the receipt under Accounts.`)
       return ok()
     }
     case 'doc_upload': {
@@ -125,7 +126,7 @@ export async function POST(req) {
           if (!left) await sql`update applications set stage = greatest(stage, 2) where id = ${ev.application_id}`
         }
       }
-      await adminAlert(`Document review: ${c.firm_name}`, `${f.name} upload hua, verify & lock karein`)
+      await adminAlert(`Document review: ${c.firm_name}`, `${f.name} uploaded – please verify and lock`)
       return ok({ uid: docId })
     }
     case 'doc_delete': {
@@ -143,7 +144,7 @@ export async function POST(req) {
       if (!isUuid(b.post)) return jsonError('Galat data')
       await sql`insert into partner_interests (post_id, contractor_id) values (${b.post}, ${uid}) on conflict do nothing`
       const [p] = await sql`select posted_by, body from partner_posts where id = ${b.post}`
-      if (p) await adminAlert(`JV/Subcontract interest: ${c.firm_name}`, `+91 ${c.mobile} ne "${p.posted_by}" ki post me interest dikhaya: ${p.body.slice(0, 120)}`)
+      if (p) await adminAlert(`JV/Subcontract interest: ${c.firm_name}`, `+91 ${c.mobile} showed interest in the post by "${p.posted_by}": ${p.body.slice(0, 120)}`)
       return ok()
     }
     case 'team_add': {

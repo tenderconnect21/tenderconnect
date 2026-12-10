@@ -11,7 +11,7 @@ export async function POST(req) {
 
   if (admin) {
     const [m] = await sql`select id from team_members where mobile = ${digits} and active`
-    if (!m) return jsonError('Ye number admin team me nahi hai.', 403)
+    if (!m) return jsonError('This number is not registered as an admin team member.', 403)
     const result = await verifyOtp(digits, otp)
     if (!result.ok) return jsonError(result.error, result.status)
     const token = makeToken('admin', m.id)
@@ -31,7 +31,7 @@ export async function POST(req) {
     isNew = true
     for (const [k, n] of BASE_DOCS) await sql`insert into documents (contractor_id, doc_key, doc_name, status) values (${user.id}, ${k}, ${n}, 'none')`
     for (const n of ['Central', 'Bihar', 'Patna']) await sql`insert into contractor_locations (contractor_id, name, is_on) values (${user.id}, ${n}, true) on conflict do nothing`
-    await adminAlert('Naya number ne signup kiya', `Mobile: +91 ${digits} · 7 din trial shuru · naam abhi bhara nahi`)
+    await adminAlert('New sign-up', `Mobile: +91 ${digits} · 7-day trial started · name not provided yet`)
   }
   const token = makeToken('user', user.id)
   const res = NextResponse.json({ success: true, isNew, needsProfile: user.firm_name === 'Naya contractor', ...(app === true ? { token } : {}) })

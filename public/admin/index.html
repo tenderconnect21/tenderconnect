@@ -6,7 +6,7 @@
 <title>Tender-Connect Admin</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
 <style>
-/* VOICE: calm back-office tool for a filing & support team, Hinglish labels
+/* VOICE: calm back-office tool for a filing & support team, professional English labels
    IDEA: a work queue: what needs action now sits on top, everything else one click away
    PICTURE: the live action queue + KPI strip on the dashboard
    COLOUR and TYPE: govt navy sidebar, saffron accent for "needs action", white work surface; Space Grotesk numbers, Inter text
@@ -80,11 +80,46 @@ const isoIn = d => { const x = dObj(d); return x.getFullYear() + '-' + String(x.
 const daysTo = iso => { if (!iso) return null; const [y, m, d] = iso.split('-').map(Number); return Math.round((new Date(y, m - 1, d) - dObj(0)) / 864e5); };
 const fd = iso => iso ? iso.split('-').reverse().join('-') : '';
 const dt = d => dObj(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
-const ago = at => { const m = Math.floor((Date.now() - at) / 60000); return m < 1 ? 'abhi' : m < 60 ? m + ' min pehle' : m < 1440 ? Math.floor(m / 60) + ' ghante pehle' : Math.floor(m / 1440) + ' din pehle'; };
+const ago = at => { const m = Math.floor((Date.now() - at) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.floor(m / 60) + ' hr ago' : Math.floor(m / 1440) + (Math.floor(m / 1440) === 1 ? ' day ago' : ' days ago'); };
 const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB';
 const MIN = 60000, DAY = 864e5;
-const APPST = ['Request aayi', 'Team ne contact kiya', 'Documents mil gaye', 'Filing fee paid', 'Bid submit ho gayi', 'Result aaya'];
+const APPST = ['Request received', 'Client contacted', 'Documents received', 'Filing fee paid', 'Bid submitted', 'Result declared'];
 const ROM = ['', 'I', 'II', 'III', 'IV', 'V'];
+// Server messages and records shared with the contractor app are stored in Hinglish; show them in English here.
+const APPST_HI = ['Request aayi', 'Team ne contact kiya', 'Documents mil gaye', 'Filing fee paid', 'Bid submit ho gayi', 'Result aaya'];
+const WHEN = { 'Abhi turant': 'Immediately', 'Aaj shaam 5-7 baje': 'Today, 5–7 pm', 'Kal subah 10-12 baje': 'Tomorrow, 10 am–12 pm' };
+const EN_EXACT = {
+  'Last 3 saal ka ITR': 'ITR for the last 3 years', 'Filing fee mil gayi. Dhanyavaad!': 'Filing fee received.',
+  'Result: Aap L1 aaye! Tender aapko mila.': 'Result: L1 – tender awarded.', 'Result: Is baar tender nahi mila.': 'Result: Tender not awarded.',
+  'Admin login karein.': 'Please sign in.', 'Admin access band hai.': 'Your admin access has been disabled.', 'Application nahi mili': 'Application not found.',
+  'Message likhein': 'Please enter a message.', 'Galat data': 'Invalid request.', 'Client chunein': 'Please select a client.', 'Amount daalein': 'Please enter an amount.',
+  'Jawab likhein': 'Please enter a reply.', 'Naam, department aur value bharein': 'Please enter the title, department and value.',
+  'Sirf owner staff add kar sakta hai': 'Only the owner can add staff.', 'Sahi 10 digit mobile daalein': 'Please enter a valid 10-digit mobile number.',
+  'Sirf owner settings badal sakta hai': 'Only the owner can change settings.', 'Sahi 10 digit mobile number daalein.': 'Please enter a valid 10-digit mobile number.',
+  'Ye number admin team me nahi hai.': 'This number is not registered as an admin team member.', 'Sahi OTP daalein.': 'Please enter a valid OTP.',
+  'OTP nahi bhej paaye. Thodi der baad try karein.': 'Could not send the OTP. Please try again shortly.', 'OTP expire ho gaya. Naya OTP mangwayein.': 'The OTP has expired. Please request a new one.',
+  'OTP verify nahi ho paya. Dobara try karein.': 'Could not verify the OTP. Please try again.', 'Galat OTP. Check karke dobara daalein.': 'Incorrect OTP. Please check and try again.',
+  'File nahi mili': 'File not found.', 'Permission nahi hai': 'Permission denied.', 'Naya number ne signup kiya': 'New sign-up'
+};
+const EN_RE = [
+  [/^Status update: (.+)$/, (m, x) => 'Status updated: ' + (APPST[APPST_HI.indexOf(x)] || x)],
+  [/^(.+) aapka case dekh rahe hain$/, (m, x) => 'Assigned to ' + x],
+  [/^Filing fee ka bill bana: (\S+), (₹[\d,]+)\..*$/, (m, n, a) => `Filing fee invoice ${n} raised for ${a}.`],
+  [/^Apply request bheji\. Call time: (.+)$/, (m, x) => 'Application submitted. Preferred call time: ' + (WHEN[x] || x)],
+  [/^(₹[\d,]+) UPI se pay kiya, team check kare \(ref: (.*)\)$/, (m, a, r) => `Paid ${a} via UPI (ref: ${r}); pending verification.`],
+  [/^Document bheja: (.+)$/, (m, x) => 'Document submitted: ' + x],
+  [/^Bahut baar try ho gaya\. (\d+) minute baad dobara try karein\.$/, (m, n) => `Too many attempts. Please try again after ${n} minutes.`],
+  [/^Bahut baar galat OTP\. (\d+) minute baad try karein\.$/, (m, n) => `Too many incorrect attempts. Please try again after ${n} minutes.`],
+  [/^Naya contractor joined: (.+)$/, (m, x) => 'New contractor: ' + x], [/^Naya contractor: (.+)$/, (m, x) => 'New contractor: ' + x],
+  [/^Naya tender apply: (.+)$/, (m, x) => 'New tender application: ' + x], [/^Support sawaal #(.+)$/, (m, x) => 'Support query #' + x]
+];
+const EN_PH = [[/7 din trial shuru/g, '7-day trial started'], [/naam abhi bhara nahi/g, 'name not provided yet'], [/Missing documents: Koi nahi/g, 'Missing documents: None'],
+  [/Bank me check karke Hisab me receipt banayein\./g, 'Verify in the bank account and record the receipt under Accounts.'], [/ upload hua, verify & lock karein/g, ' uploaded – please verify and lock'],
+  [/ ki post me interest dikhaya: /g, '\'s post – interest shown: '], [/ ne "/g, ' in "'], [/Tender-Connect Pro · 1 mahina/g, 'Tender-Connect Pro · 1 month'], [/Due payment \(Hisab\)/g, 'Due payment'],
+  [/Last 3 saal ka ITR/g, 'ITR for the last 3 years'], [/Call time: (Abhi turant|Aaj shaam 5-7 baje|Kal subah 10-12 baje)/g, (m, x) => 'Preferred call time: ' + WHEN[x]]];
+const EN = t => { if (t == null || t === '') return t; t = String(t); if (EN_EXACT[t]) return EN_EXACT[t]; if (WHEN[t]) return WHEN[t];
+  for (const [re, fn] of EN_RE) if (re.test(t)) return t.replace(re, fn);
+  return EN_PH.reduce((x, [re, r]) => x.replace(re, r), t); };
 
 const empty = () => ({ me: null, clients: [], tenders: [], apps: [], docs: [], bills: [], rcpts: [], tix: [], mails: [], leadSt: {}, staff: [], set: { email: '', wa: '', sla: 30, slabs: [1499, 2899, 4999, 8499], price: 199, firm: {} }, seenAt: 0 });
 let S = empty(), LOCAL = {};
@@ -95,8 +130,8 @@ let V = { v: 'loading' }, hist = [], ov = null, f = { st: 'all', staff: 'all', q
 async function http(url, body) {
   const res = await fetch(url, body === undefined ? { credentials: 'same-origin', cache: 'no-store' } : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401 || (res.status === 403 && url.includes('/admin/bootstrap'))) { S = empty(); V = { v: 'login' }; ov = null; render(); throw new Error(data.error || 'Admin login karein.'); }
-  if (!res.ok) throw new Error(data.error || 'Kuch gadbad hui. Dobara try karein.');
+  if (res.status === 401 || (res.status === 403 && url.includes('/admin/bootstrap'))) { S = empty(); V = { v: 'login' }; ov = null; render(); throw new Error(EN(data.error) || 'Please sign in.'); }
+  if (!res.ok) throw new Error(EN(data.error) || 'Something went wrong. Please try again.');
   return data;
 }
 const api = (type, payload = {}) => http('/api/admin/action', Object.assign({ type }, payload)).catch(e => { toast(e.message); throw e; });
@@ -105,10 +140,10 @@ async function load() {
   let d;
   try { d = await http('/api/admin/bootstrap'); } catch (e) { if (V.v === 'loading') { V = { v: 'login' }; render(); } return; }
   const cm = {}, tm = {};
-  const clients = d.clients.map((c, i) => (cm[c.uid] = i + 1, Object.assign({}, c, { id: i + 1 })));
+  const clients = d.clients.map((c, i) => (cm[c.uid] = i + 1, Object.assign({}, c, { id: i + 1 }, c.name === 'Naya contractor' ? { name: 'New sign-up (name pending)' } : {})));
   const tenders = d.tenders.map((t, i) => (tm[t.uid] = i + 1, Object.assign({}, t, { id: i + 1 })));
   const newest = d.mails.length ? d.mails[0].at : 0;
-  if (lastAlertAt && newest > lastAlertAt) toast('Naya alert: ' + d.mails[0].sub);
+  if (lastAlertAt && newest > lastAlertAt) toast('New alert: ' + EN(d.mails[0].sub));
   lastAlertAt = newest;
   S = Object.assign(empty(), { me: d.me, clients, tenders, staff: d.staff, set: d.set, mails: d.mails, seenAt: LOCAL.seenAt || 0,
     apps: d.apps.map(a => Object.assign({}, a, { c: cm[a.c], t: tm[a.t] })).filter(a => a.c && a.t),
@@ -122,8 +157,8 @@ async function load() {
   if (V.v === 'app' && !S.apps.find(a => a.no === V.id)) V = { v: 'apps' };
   render();
 }
-const fileB64 = file => new Promise((ok, no) => { if (file.size > 3 * 1024 * 1024) return no(new Error('File 3 MB se chhoti honi chahiye'));
-  const r = new FileReader(); r.onload = () => ok({ name: file.name, type: file.type || 'application/octet-stream', data: String(r.result) }); r.onerror = () => no(new Error('File padh nahi paaye')); r.readAsDataURL(file); });
+const fileB64 = file => new Promise((ok, no) => { if (file.size > 3 * 1024 * 1024) return no(new Error('File size must be under 3 MB.'));
+  const r = new FileReader(); r.onload = () => ok({ name: file.name, type: file.type || 'application/octet-stream', data: String(r.result) }); r.onerror = () => no(new Error('Could not read the file.')); r.readAsDataURL(file); });
 const cl = id => S.clients.find(c => c.id === id);
 const tn = id => S.tenders.find(t => t.id === id);
 const btot = b => b.tx + b.gst;
@@ -131,180 +166,180 @@ const due = c => S.bills.filter(b => b.c === c).reduce((x, b) => x + btot(b), 0)
 const late = a => a.st === 0 && (Date.now() - a.at) / MIN > S.set.sla;
 const ffee = v => v < 1e6 ? S.set.slabs[0] : v < 5e6 ? S.set.slabs[1] : v < 1e7 ? S.set.slabs[2] : S.set.slabs[3];
 const logA = (a, x, by = 't') => a.log.push({ at: Date.now(), x, by });
-const dstat = d => { if (d.st === 'none') return ['Upload nahi hua', 'b-gray']; if (d.st === 'pending') return ['Review pending', 'b-yel']; if (d.st === 'rejected') return ['Reject: ' + (d.note || ''), 'b-hot'];
-  const x = daysTo(d.e); return x === null ? ['Verified & locked', 'b-ok'] : x < 0 ? ['Locked · expired', 'b-hot'] : x <= 30 ? ['Locked · ' + x + ' din me expire', 'b-new'] : ['Locked · till ' + fd(d.e), 'b-ok']; };
-const stBdg = a => late(a) ? `<span class="bdg b-hot">SLA overdue · ${ago(a.at)}</span>` : a.st === 0 ? `<span class="bdg b-new">NEW · ${ago(a.at)}</span>` : a.st === 5 ? `<span class="bdg ${a.result === 'won' ? 'b-ok' : 'b-gray'}">${a.result === 'won' ? 'Jeete' : 'Nahi mila'}</span>` : `<span class="bdg b-info">${APPST[a.st]}</span>`;
-const planB = c => c.plan === 'pro' ? `<span class="bdg b-ok">Pro · renew ${dt(c.days)}</span>` : c.plan === 'trial' ? `<span class="bdg ${c.days <= 2 ? 'b-hot' : 'b-new'}">Trial · ${c.days} din</span>` : '<span class="bdg b-gray">Free</span>';
+const dstat = d => { if (d.st === 'none') return ['Not uploaded', 'b-gray']; if (d.st === 'pending') return ['Review pending', 'b-yel']; if (d.st === 'rejected') return ['Rejected' + (d.note ? ': ' + d.note : ''), 'b-hot'];
+  const x = daysTo(d.e); return x === null ? ['Verified & locked', 'b-ok'] : x < 0 ? ['Locked · expired', 'b-hot'] : x <= 30 ? ['Locked · expires in ' + x + (x === 1 ? ' day' : ' days'), 'b-new'] : ['Locked · valid till ' + fd(d.e), 'b-ok']; };
+const stBdg = a => late(a) ? `<span class="bdg b-hot">SLA overdue · ${ago(a.at)}</span>` : a.st === 0 ? `<span class="bdg b-new">NEW · ${ago(a.at)}</span>` : a.st === 5 ? `<span class="bdg ${a.result === 'won' ? 'b-ok' : 'b-gray'}">${a.result === 'won' ? 'Won' : 'Not awarded'}</span>` : `<span class="bdg b-info">${APPST[a.st]}</span>`;
+const planB = c => c.plan === 'pro' ? `<span class="bdg b-ok">Pro · renew ${dt(c.days)}</span>` : c.plan === 'trial' ? `<span class="bdg ${c.days <= 2 ? 'b-hot' : 'b-new'}">Trial · ${c.days}d left</span>` : '<span class="bdg b-gray">Free</span>';
 const alerts = () => { const n = [];
-  S.apps.filter(a => a.st === 0).forEach(a => n.push({ at: a.at, t: `Nayi apply request: ${cl(a.c).name}`, s: tn(a.t).title, go: { v: 'app', id: a.no }, c: late(a) ? '#B91C1C' : '#F97316' }));
-  S.docs.filter(d => d.st === 'pending').forEach(d => n.push({ at: d.at, t: `Document review: ${d.n}`, s: cl(d.c).name, go: { v: 'client', id: d.c, tab: 'docs' }, c: '#CA8A04' }));
-  S.tix.filter(k => !k.reply).forEach(k => n.push({ at: k.at, t: `Support sawaal #${k.no}`, s: cl(k.c).name + ': ' + k.q, go: { v: 'support' }, c: '#1D4ED8' }));
+  S.apps.filter(a => a.st === 0).forEach(a => n.push({ at: a.at, t: `New application: ${cl(a.c).name}`, s: tn(a.t).title, go: { v: 'app', id: a.no }, c: late(a) ? '#B91C1C' : '#F97316' }));
+  S.docs.filter(d => d.st === 'pending').forEach(d => n.push({ at: d.at, t: `Document review: ${EN(d.n)}`, s: cl(d.c).name, go: { v: 'client', id: d.c, tab: 'docs' }, c: '#CA8A04' }));
+  S.tix.filter(k => !k.reply).forEach(k => n.push({ at: k.at, t: `Support query #${k.no}`, s: cl(k.c).name + ': ' + k.q, go: { v: 'support' }, c: '#1D4ED8' }));
   return n.sort((a, b) => b.at - a.at); };
-const NAV = [['dash', 'Dashboard'], ['apps', 'Applications'], ['clients', 'Clients'], ['docs', 'Document review'], ['hisab', 'Hisab / Dues'], ['support', 'Support'], ['leads', 'Leads'], ['subs', 'Subscriptions'], ['tenders', 'Tenders'], ['team', 'Team'], ['settings', 'Settings']];
+const NAV = [['dash', 'Dashboard'], ['apps', 'Applications'], ['clients', 'Clients'], ['docs', 'Document review'], ['hisab', 'Accounts & Dues'], ['support', 'Support'], ['leads', 'Leads'], ['subs', 'Subscriptions'], ['tenders', 'Tenders'], ['team', 'Team'], ['settings', 'Settings']];
 const cnt = k => k === 'apps' ? S.apps.filter(a => a.st === 0).length : k === 'docs' ? S.docs.filter(d => d.st === 'pending').length : k === 'support' ? S.tix.filter(t => !t.reply).length : k === 'tenders' ? S.tenders.filter(t => t.st === 'review').length : 0;
 
 function go(v) { hist.push(V); V = v; bellOpen = false; render(); window.scrollTo(0, 0); }
 function toast(m) { const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
-const back = (l = 'Wapas') => `<button class="btn g sm" data-a="back">← ${l}</button>`;
+const back = (l = 'Back') => `<button class="btn g sm" data-a="back">← ${l}</button>`;
 const top = (title, extra = '') => { const n = alerts(), nn = n.filter(x => x.at > S.seenAt).length;
   return `<div class="top"><h1>${title}</h1>${extra}<button class="btn g sm" data-a="refresh">Refresh</button>
   <div class="bell"><button class="btn g sm" data-a="bell" aria-label="Notifications" aria-expanded="${bellOpen}">Alerts${nn ? `<span class="c">${nn}</span>` : ''}</button>
-  ${bellOpen ? `<div class="card drop">${n.slice(0, 8).map(x => `<div class="q" style="cursor:pointer" data-a="goto" data-g='${esc(JSON.stringify(x.go))}'><span class="dot" style="background:${x.c}"></span><div><b style="font-size:14px">${esc(x.t)}</b><div class="sub">${esc(x.s)}</div><div class="note">${ago(x.at)}</div></div></div>`).join('') || '<div class="sub" style="padding:12px 0">Koi alert nahi</div>'}</div>` : ''}</div></div>`; };
+  ${bellOpen ? `<div class="card drop">${n.slice(0, 8).map(x => `<div class="q" style="cursor:pointer" data-a="goto" data-g='${esc(JSON.stringify(x.go))}'><span class="dot" style="background:${x.c}"></span><div><b style="font-size:14px">${esc(x.t)}</b><div class="sub">${esc(EN(x.s))}</div><div class="note">${ago(x.at)}</div></div></div>`).join('') || '<div class="sub" style="padding:12px 0">No alerts</div>'}</div>` : ''}</div></div>`; };
 
-const appRow = a => { const c = cl(a.c), t = tn(a.t); return `<tr class="ck" data-a="goto" data-g='${esc(JSON.stringify({ v: 'app', id: a.no }))}'><td><b>APP-${a.no}</b><div class="note">${ago(a.at)}</div></td><td><b>${esc(c.name)}</b><div class="sub">${esc(c.dist)}</div></td><td class="hide-s">${esc(t.title)}<div class="sub">Last date ${dt(t.days)} · ${rs(t.val)}</div></td><td>${stBdg(a)}</td><td class="hide-s">${esc(a.staff || '—')}</td></tr>`; };
-const appTbl = L => `<div class="scroll"><table class="tbl"><tr><th>App</th><th>Contractor</th><th class="hide-s">Tender</th><th>Status</th><th class="hide-s">Staff</th></tr>${L.map(appRow).join('')}</table></div>`;
-const ledgerTbl = c => { let bal = 0; const R = [...S.bills.filter(b => b.c === c).map(b => ({ d: b.d, x: b.no + ' · ' + b.desc, dr: btot(b), cr: 0, b: S.bills.indexOf(b) })), ...S.rcpts.filter(r => r.c === c).map(r => ({ d: r.d, x: r.no + ' · Payment (' + r.mode + ')' + (r.ref ? ' ' + r.ref : ''), dr: 0, cr: r.amt }))]
+const appRow = a => { const c = cl(a.c), t = tn(a.t); return `<tr class="ck" data-a="goto" data-g='${esc(JSON.stringify({ v: 'app', id: a.no }))}'><td><b>APP-${a.no}</b><div class="note">${ago(a.at)}</div></td><td><b>${esc(c.name)}</b><div class="sub">${esc(c.dist)}</div></td><td class="hide-s">${esc(t.title)}<div class="sub">Closes ${dt(t.days)} · ${rs(t.val)}</div></td><td>${stBdg(a)}</td><td class="hide-s">${esc(a.staff || '—')}</td></tr>`; };
+const appTbl = L => `<div class="scroll"><table class="tbl"><tr><th>Application</th><th>Contractor</th><th class="hide-s">Tender</th><th>Status</th><th class="hide-s">Staff</th></tr>${L.map(appRow).join('')}</table></div>`;
+const ledgerTbl = c => { let bal = 0; const R = [...S.bills.filter(b => b.c === c).map(b => ({ d: b.d, x: b.no + ' · ' + b.desc, dr: btot(b), cr: 0, b: S.bills.indexOf(b) })), ...S.rcpts.filter(r => r.c === c).map(r => ({ d: r.d, x: r.no + ' · Payment received (' + r.mode + ')' + (r.ref ? ' ' + r.ref : ''), dr: 0, cr: r.amt }))]
   .sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : b.dr - a.dr);
-  return `<div class="scroll"><table class="tbl"><tr><th>Date</th><th>Vivaran</th><th class="n">Debit</th><th class="n">Credit</th><th class="n">Balance</th></tr>${R.map(r => (bal += r.dr - r.cr, `<tr><td style="white-space:nowrap">${fd(r.d)}</td><td>${r.b !== undefined ? `<button class="btn g sm" style="min-height:28px;padding:0 6px;margin-right:6px" data-a="inv" data-id="${r.b}">Bill</button>` : ''}${esc(r.x)}</td><td class="n">${r.dr ? rs(r.dr) : ''}</td><td class="n" style="color:#047857">${r.cr ? rs(r.cr) : ''}</td><td class="n"><b>${rs(bal)}</b></td></tr>`)).join('') || '<tr><td colspan="5" class="sub">Koi entry nahi</td></tr>'}</table></div>`; };
+  return `<div class="scroll"><table class="tbl"><tr><th>Date</th><th>Particulars</th><th class="n">Debit</th><th class="n">Credit</th><th class="n">Balance</th></tr>${R.map(r => (bal += r.dr - r.cr, `<tr><td style="white-space:nowrap">${fd(r.d)}</td><td>${r.b !== undefined ? `<button class="btn g sm" style="min-height:28px;padding:0 6px;margin-right:6px" data-a="inv" data-id="${r.b}">Invoice</button>` : ''}${esc(EN(r.x))}</td><td class="n">${r.dr ? rs(r.dr) : ''}</td><td class="n" style="color:#047857">${r.cr ? rs(r.cr) : ''}</td><td class="n"><b>${rs(bal)}</b></td></tr>`)).join('') || '<tr><td colspan="5" class="sub">No entries yet</td></tr>'}</table></div>`; };
 
 const VIEWS = {
-loading() { return `<div class="card" style="max-width:420px;margin:60px auto"><h2>Load ho raha hai…</h2></div>`; },
+loading() { return `<div class="card" style="max-width:420px;margin:60px auto"><h2>Loading…</h2></div>`; },
 login() {
-  return `<form class="card col" id="lf" style="max-width:420px;width:100%;margin:min(12vh,80px) auto 0"><div class="row"><div class="logo">TC</div><div><b style="font:700 18px 'Space Grotesk',sans-serif">Tender-Connect Admin</b><div class="sub">Sirf team ke registered number se</div></div></div>
-   ${otpSent ? `<div class="sub">OTP bheja gaya: <b>+91 ${esc(otpPhone)}</b> <button type="button" class="btn g sm" data-a="otpback">Number badlein</button></div><label class="fld">OTP<input id="lo" required inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>`
+  return `<form class="card col" id="lf" style="max-width:420px;width:100%;margin:min(12vh,80px) auto 0"><div class="row"><div class="logo">TC</div><div><b style="font:700 18px 'Space Grotesk',sans-serif">Tender-Connect Admin</b><div class="sub">Sign in with your registered team mobile number</div></div></div>
+   ${otpSent ? `<div class="sub">OTP sent to <b>+91 ${esc(otpPhone)}</b> <button type="button" class="btn g sm" data-a="otpback">Change number</button></div><label class="fld">OTP<input id="lo" required inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>`
      : `<label class="fld">Mobile number<input id="lm" required type="tel" inputmode="numeric" maxlength="10" value="${esc(otpPhone)}"></label>`}
-   <button class="btn" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Ruko…' : otpSent ? 'Login karein' : 'OTP bhejein'}</button></form>`;
+   <button class="btn" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Please wait…' : otpSent ? 'Sign in' : 'Send OTP'}</button></form>`;
 },
 dash() {
   const nA = S.apps.filter(a => a.st === 0), lt = S.apps.filter(late), pd = S.docs.filter(d => d.st === 'pending').length, tdue = S.clients.reduce((x, c) => x + Math.max(0, due(c.id)), 0);
   const mfee = S.rcpts.filter(r => daysTo(r.d) >= -30).reduce((x, r) => x + r.amt, 0), pro = S.clients.filter(c => c.plan === 'pro').length;
   const pipe = APPST.map((s, i) => [s, S.apps.filter(a => a.st === i).length]), mx = Math.max(1, ...pipe.map(p => p[1]));
   const dl = S.apps.filter(a => a.st > 0 && a.st < 4).map(a => ({ a, t: tn(a.t) })).sort((x, y) => x.t.days - y.t.days);
-  return top('Aaj kya karna hai') + `
-  <div class="grid g4">${[['Nayi apply requests', nA.length, nA.length], ['SLA overdue (' + S.set.sla + ' min)', lt.length, lt.length], ['Documents review', pd, pd], ['Total due (clients)', rs(tdue), 0], ['30 din ki collection', rs(mfee), 0], ['Pro subscribers', pro + ' · ' + rs(pro * S.set.price) + '/m', 0]]
+  return top('Today\'s priorities') + `
+  <div class="grid g4">${[['New applications', nA.length, nA.length], ['SLA overdue (' + S.set.sla + ' min)', lt.length, lt.length], ['Documents pending review', pd, pd], ['Total outstanding', rs(tdue), 0], ['Collections (last 30 days)', rs(mfee), 0], ['Pro subscribers', pro + ' · ' + rs(pro * S.set.price) + '/mo', 0]]
     .map(([k, v, al]) => `<div class="card kpi ${al ? 'alert' : ''}"><div class="k">${k}</div><div class="n">${v}</div></div>`).join('')}</div>
-  <div class="grid g2"><div class="card"><div class="row sp"><h2>Action queue</h2><span class="sub">Sabse purana upar</span></div>${alerts().reverse().slice(0, 8).map(x => `<div class="q" style="cursor:pointer" data-a="goto" data-g='${esc(JSON.stringify(x.go))}'><span class="dot" style="background:${x.c}"></span><div style="flex:1"><b style="font-size:14px">${esc(x.t)}</b><div class="sub">${esc(x.s)}</div></div><span class="note" style="white-space:nowrap">${ago(x.at)}</span></div>`).join('') || '<div class="sub">Sab kaam ho gaya.</div>'}</div>
+  <div class="grid g2"><div class="card"><div class="row sp"><h2>Action queue</h2><span class="sub">Oldest first</span></div>${alerts().reverse().slice(0, 8).map(x => `<div class="q" style="cursor:pointer" data-a="goto" data-g='${esc(JSON.stringify(x.go))}'><span class="dot" style="background:${x.c}"></span><div style="flex:1"><b style="font-size:14px">${esc(x.t)}</b><div class="sub">${esc(x.s)}</div></div><span class="note" style="white-space:nowrap">${ago(x.at)}</span></div>`).join('') || '<div class="sub">All caught up.</div>'}</div>
    <div class="col"><div class="card"><h2 style="margin-bottom:10px">Application pipeline</h2>${pipe.map(([s, n]) => `<div style="margin-bottom:8px"><div class="row sp sub"><span>${s}</span><b style="color:var(--ink)">${n}</b></div><div class="bar"><i style="width:${n / mx * 100}%"></i></div></div>`).join('')}</div>
-    <div class="card"><h2 style="margin-bottom:6px">Bid deadlines (chal rahi applications)</h2>${dl.map(({ a, t }) => `<div class="q" style="cursor:pointer;padding:8px 0" data-a="goto" data-g='${esc(JSON.stringify({ v: 'app', id: a.no }))}'><span class="bdg ${t.days <= 3 ? 'b-hot' : 'b-new'}">${t.days} din</span><div><b style="font-size:14px">${esc(cl(a.c).name)}</b><div class="sub">${esc(t.title)} · ${esc(a.staff || 'unassigned')}</div></div></div>`).join('') || '<div class="sub">Koi nahi</div>'}</div></div></div>`;
+    <div class="card"><h2 style="margin-bottom:6px">Bid deadlines (active applications)</h2>${dl.map(({ a, t }) => `<div class="q" style="cursor:pointer;padding:8px 0" data-a="goto" data-g='${esc(JSON.stringify({ v: 'app', id: a.no }))}'><span class="bdg ${t.days <= 3 ? 'b-hot' : 'b-new'}">${t.days}d</span><div><b style="font-size:14px">${esc(cl(a.c).name)}</b><div class="sub">${esc(t.title)} · ${esc(a.staff || 'unassigned')}</div></div></div>`).join('') || '<div class="sub">None</div>'}</div></div></div>`;
 },
 apps() {
   let L = S.apps.slice().reverse().filter(a => (f.st === 'all' || (f.st === 'late' ? late(a) : a.st === +f.st)) && (f.staff === 'all' || a.staff === f.staff) && (!f.q || (cl(a.c).name + tn(a.t).title + a.no).toLowerCase().includes(f.q.toLowerCase())));
-  return top('Applications') + `<div class="card row wr" style="gap:10px"><input class="srch" id="fq" aria-label="Search applications" placeholder="Contractor, tender, APP no." value="${esc(f.q)}">
-   <label class="fld" style="min-width:170px">Status<select id="fst"><option value="all">Sab</option><option value="late" ${f.st === 'late' ? 'selected' : ''}>SLA overdue</option>${APPST.map((s, i) => `<option value="${i}" ${f.st === String(i) ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
-   <label class="fld" style="min-width:140px">Staff<select id="fsf"><option value="all">Sab</option>${S.staff.map(s => `<option ${f.staff === s.n ? 'selected' : ''}>${esc(s.n)}</option>`).join('')}<option value="" ${f.staff === '' ? 'selected' : ''}>Unassigned</option></select></label></div>
-  <div class="card">${L.length ? appTbl(L) : '<div class="sub">Is filter me koi application nahi.</div>'}</div>`;
+  return top('Applications') + `<div class="card row wr" style="gap:10px"><input class="srch" id="fq" aria-label="Search applications" placeholder="Contractor, tender or APP no." value="${esc(f.q)}">
+   <label class="fld" style="min-width:170px">Status<select id="fst"><option value="all">All</option><option value="late" ${f.st === 'late' ? 'selected' : ''}>SLA overdue</option>${APPST.map((s, i) => `<option value="${i}" ${f.st === String(i) ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+   <label class="fld" style="min-width:140px">Staff<select id="fsf"><option value="all">All</option>${S.staff.map(s => `<option ${f.staff === s.n ? 'selected' : ''}>${esc(s.n)}</option>`).join('')}<option value="" ${f.staff === '' ? 'selected' : ''}>Unassigned</option></select></label></div>
+  <div class="card">${L.length ? appTbl(L) : '<div class="sub">No applications match this filter.</div>'}</div>`;
 },
 app() {
-  const a = S.apps.find(x => x.no === V.id), c = cl(a.c), t = tn(a.t), msg = encodeURIComponent(`Namaste ${c.owner} ji, Tender-Connect team se. Aapne "${t.title}" ke liye apply kiya hai.`);
+  const a = S.apps.find(x => x.no === V.id), c = cl(a.c), t = tn(a.t), msg = encodeURIComponent(`Dear ${c.owner}, this is the Tender-Connect team regarding your application for "${t.title}".`);
   return top('APP-' + a.no, back()) + `<div class="grid g2"><div class="col">
-   <div class="card"><div class="row sp wr">${stBdg(a)}<span class="sub">Call time: ${esc(a.when)}</span></div>
-    <h2 style="margin-top:10px"><button class="btn g sm" style="float:right" data-a="goto" data-g='${esc(JSON.stringify({ v: 'client', id: c.id }))}'>Profile</button>${esc(c.name)}</h2><div class="sub">${esc(c.owner)} · +91 ${esc(c.mobile)} · ${esc(c.dist)} · Class-${ROM[c.cls]} · ${planB(c)}</div>
+   <div class="card"><div class="row sp wr">${stBdg(a)}<span class="sub">Preferred call time: ${esc(EN(a.when))}</span></div>
+    <h2 style="margin-top:10px"><button class="btn g sm" style="float:right" data-a="goto" data-g='${esc(JSON.stringify({ v: 'client', id: c.id }))}'>View profile</button>${esc(c.name)}</h2><div class="sub">${esc(c.owner)} · +91 ${esc(c.mobile)} · ${esc(c.dist)} · Class-${ROM[c.cls]} · ${planB(c)}</div>
     <div class="row wr" style="margin-top:12px"><a class="btn wa sm" href="https://wa.me/91${esc(c.mobile)}?text=${msg}" target="_blank" rel="noopener">WhatsApp</a><span class="btn g sm">Call +91 ${esc(c.mobile)}</span></div></div>
    <div class="card"><h2>${esc(t.title)}</h2><div class="sub">${esc(t.dept)} · ${esc(t.dist)}</div>
-    <div class="grid g4" style="margin-top:10px">${[['Value', rs(t.val)], ['EMD', rs(t.emd)], ['Last date', dt(t.days) + ' (' + t.days + ' din)'], ['Filing fee', rs(a.fee) + (a.paid ? ' · Paid' : ' · Pending')]].map(([k, v]) => `<div><div class="note">${k}</div><b>${v}</b></div>`).join('')}</div>
-    <div style="margin-top:10px;font-size:14px;font-weight:600;color:${a.miss.length ? '#B45309' : '#047857'}">${a.miss.length ? 'Missing documents: ' + a.miss.map(esc).join(', ') : 'Saare documents verified & locked'}</div></div>
-   <div class="card col"><h2>Kaam aage badhayein</h2><div class="row wr" style="gap:10px"><label class="fld" style="flex:1;min-width:160px">Status<select data-ast="${a.no}">${APPST.map((s, i) => `<option value="${i}" ${i === a.st ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
-    <label class="fld" style="flex:1;min-width:140px">Assign<select data-asf="${a.no}"><option value="">Kisi ko nahi</option>${S.staff.map(s => `<option ${s.n === a.staff ? 'selected' : ''}>${esc(s.n)}</option>`).join('')}</select></label></div>
-    <label class="fld">Contractor ko message / document maangein<input id="amsg" placeholder="Jaise: Last 3 saal ka ITR bhejein"></label>
-    <div class="row wr"><button class="btn sm" data-a="amsg" data-id="${a.no}">Message bhejein</button><button class="btn g sm" data-a="areq" data-id="${a.no}">Document maangein</button>${!a.paid ? `<button class="btn o sm" data-a="abill" data-id="${a.no}">Filing fee ka bill banayein</button><button class="btn gr sm" data-a="apaid" data-id="${a.no}">Fee mil gayi</button>` : ''}</div>
-    ${a.st === 4 && !a.result ? `<div class="row wr"><button class="btn gr sm" data-a="ares" data-k="won" data-id="${a.no}">Result: L1 aaye (jeete)</button><button class="btn sm" style="background:#64748B" data-a="ares" data-k="lost" data-id="${a.no}">Result: Nahi mila</button></div>` : ''}</div></div>
-   <div class="col">${a.req.length ? `<div class="card"><h2 style="margin-bottom:6px">Maange gaye documents</h2>${a.req.map(r => `<div class="q" style="padding:8px 0"><span class="bdg ${r.done ? 'b-ok' : 'b-yel'}">${r.done ? 'Aa gaya' : 'Baaki'}</span><span>${esc(r.n)}</span></div>`).join('')}</div>` : ''}
-    <div class="card"><h2 style="margin-bottom:10px">Timeline</h2><div class="tl">${a.log.slice().reverse().map(l => `<div><span class="note">${l.by === 't' ? 'Team' : 'Contractor'} · ${ago(l.at)}</span><br>${esc(l.x)}</div>`).join('')}</div></div></div></div>`;
+    <div class="grid g4" style="margin-top:10px">${[['Value', rs(t.val)], ['EMD', rs(t.emd)], ['Closing date', dt(t.days) + ' (' + t.days + (t.days === 1 ? ' day)' : ' days)')], ['Filing fee', rs(a.fee) + (a.paid ? ' · Paid' : ' · Pending')]].map(([k, v]) => `<div><div class="note">${k}</div><b>${v}</b></div>`).join('')}</div>
+    <div style="margin-top:10px;font-size:14px;font-weight:600;color:${a.miss.length ? '#B45309' : '#047857'}">${a.miss.length ? 'Missing documents: ' + a.miss.map(x => esc(EN(x))).join(', ') : 'All required documents are verified and locked'}</div></div>
+   <div class="card col"><h2>Update application</h2><div class="row wr" style="gap:10px"><label class="fld" style="flex:1;min-width:160px">Status<select data-ast="${a.no}">${APPST.map((s, i) => `<option value="${i}" ${i === a.st ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+    <label class="fld" style="flex:1;min-width:140px">Assigned to<select data-asf="${a.no}"><option value="">Unassigned</option>${S.staff.map(s => `<option ${s.n === a.staff ? 'selected' : ''}>${esc(s.n)}</option>`).join('')}</select></label></div>
+    <label class="fld">Message or document request to contractor<input id="amsg" placeholder="E.g. Please share ITR for the last 3 years"></label>
+    <div class="row wr"><button class="btn sm" data-a="amsg" data-id="${a.no}">Send message</button><button class="btn g sm" data-a="areq" data-id="${a.no}">Request document</button>${!a.paid ? `<button class="btn o sm" data-a="abill" data-id="${a.no}">Raise filing fee invoice</button><button class="btn gr sm" data-a="apaid" data-id="${a.no}">Mark fee received</button>` : ''}</div>
+    ${a.st === 4 && !a.result ? `<div class="row wr"><button class="btn gr sm" data-a="ares" data-k="won" data-id="${a.no}">Result: L1 (won)</button><button class="btn sm" style="background:#64748B" data-a="ares" data-k="lost" data-id="${a.no}">Result: Not awarded</button></div>` : ''}</div></div>
+   <div class="col">${a.req.length ? `<div class="card"><h2 style="margin-bottom:6px">Requested documents</h2>${a.req.map(r => `<div class="q" style="padding:8px 0"><span class="bdg ${r.done ? 'b-ok' : 'b-yel'}">${r.done ? 'Received' : 'Pending'}</span><span>${esc(EN(r.n))}</span></div>`).join('')}</div>` : ''}
+    <div class="card"><h2 style="margin-bottom:10px">Timeline</h2><div class="tl">${a.log.slice().reverse().map(l => `<div><span class="note">${l.by === 't' ? 'Team' : 'Contractor'} · ${ago(l.at)}</span><br>${esc(EN(l.x))}</div>`).join('')}</div></div></div></div>`;
 },
 clients() {
   const L = S.clients.filter(c => !f.q || (c.name + c.owner + c.mobile + c.dist).toLowerCase().includes(f.q.toLowerCase()));
-  return top('Clients', `<input class="srch" id="fq" aria-label="Search clients" placeholder="Naam, mobile, district" value="${esc(f.q)}">`) + `<div class="card"><div class="scroll"><table class="tbl"><tr><th>Client</th><th class="hide-s">District</th><th>Plan</th><th class="n">Due</th><th class="hide-s">Docs</th></tr>
+  return top('Clients', `<input class="srch" id="fq" aria-label="Search clients" placeholder="Name, mobile or district" value="${esc(f.q)}">`) + `<div class="card"><div class="scroll"><table class="tbl"><tr><th>Client</th><th class="hide-s">District</th><th>Plan</th><th class="n">Due</th><th class="hide-s">Docs</th></tr>
   ${L.map(c => { const d = due(c.id), pd = S.docs.filter(x => x.c === c.id && x.st === 'pending').length; return `<tr class="ck" data-a="goto" data-g='${esc(JSON.stringify({ v: 'client', id: c.id }))}'><td><b>${esc(c.name)}</b><div class="sub">${esc(c.owner)} · ${esc(c.mobile)}</div></td><td class="hide-s">${esc(c.dist)}</td><td>${planB(c)}</td><td class="n" style="color:${d > 0 ? '#B91C1C' : 'inherit'};font-weight:700">${rs(Math.max(0, d))}</td><td class="hide-s">${pd ? `<span class="bdg b-yel">${pd} review</span>` : '<span class="sub">—</span>'}</td></tr>`; }).join('')}</table></div></div>`;
 },
 client() {
   const c = cl(V.id), tab = V.tab || 'docs', d = due(c.id);
-  const T = [['docs', 'Documents'], ['hisab', 'Hisab'], ['apps', 'Applications'], ['info', 'Profile']];
+  const T = [['docs', 'Documents'], ['hisab', 'Accounts'], ['apps', 'Applications'], ['info', 'Profile']];
   let body = '';
   if (tab === 'docs') { const D = S.docs.filter(x => x.c === c.id);
-    body = `<div class="card"><div class="scroll"><table class="tbl"><tr><th>Document</th><th>Status</th><th class="hide-s">Upload</th><th></th></tr>${D.map(x => { const [s, b] = dstat(x); return `<tr><td><b>${esc(x.n)}</b>${x.file ? `<div class="note">${esc(x.file.name)} · ${kb(x.file.size)}</div>` : ''}</td><td><span class="bdg ${b}" style="white-space:normal">${esc(s)}</span></td><td class="hide-s sub">${x.file ? (x.by === 'team' ? 'Team' : 'Client') + ' · ' + ago(x.at) : '—'}</td>
+    body = `<div class="card"><div class="scroll"><table class="tbl"><tr><th>Document</th><th>Status</th><th class="hide-s">Upload</th><th></th></tr>${D.map(x => { const [s, b] = dstat(x); return `<tr><td><b>${esc(EN(x.n))}</b>${x.file ? `<div class="note">${esc(x.file.name)} · ${kb(x.file.size)}</div>` : ''}</td><td><span class="bdg ${b}" style="white-space:normal">${esc(s)}</span></td><td class="hide-s sub">${x.file ? (x.by === 'team' ? 'Team' : 'Client') + ' · ' + ago(x.at) : '—'}</td>
      <td><div class="row wr" style="gap:6px;justify-content:flex-end">${x.file ? `<button class="btn g sm" data-a="dview" data-id="${x.id}">View</button>` : ''}${x.st === 'pending' ? `<button class="btn gr sm" data-a="dlock" data-id="${x.id}">Verify &amp; lock</button><button class="btn r sm" data-a="drej" data-id="${x.id}">Reject</button>` : ''}${x.st === 'locked' ? `<button class="btn g sm" data-a="dunlock" data-id="${x.id}">Unlock</button>` : ''}</div></td></tr>`; }).join('')}</table></div></div>
-     <form class="card col" id="duf"><h2>Client ke profile me document save karein</h2><div class="sub" style="margin-top:-6px">Team ka upload seedha verify &amp; lock hota hai. Client sirf dekh sakega.</div>
+     <form class="card col" id="duf"><h2>Upload document to client profile</h2><div class="sub" style="margin-top:-6px">Documents uploaded by the team are verified and locked immediately. The client will have view-only access.</div>
       <div class="grid g4"><label class="fld">Document<select id="duk">${[['gst', 'GST registration'], ['pan', 'PAN'], ['reg', 'PWD registration'], ['dsc', 'Class-3 DSC'], ['itr', 'ITR (last 3 years)'], ['to', 'CA turnover certificate'], ['exp', 'Work completion certificate'], ['elic', 'Electrical licence'], ['oth', 'Other']].map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
-      <label class="fld">Expiry (agar ho)<input id="due" type="date"></label><label class="fld">File<input id="dufile" type="file" accept="image/*,.pdf" required style="padding-top:8px"></label></div><button class="btn" type="submit" style="align-self:flex-start">Save &amp; lock karein</button></form>`; }
+      <label class="fld">Expiry date (if any)<input id="due" type="date"></label><label class="fld">File<input id="dufile" type="file" accept="image/*,.pdf" required style="padding-top:8px"></label></div><button class="btn" type="submit" style="align-self:flex-start">Save &amp; lock</button></form>`; }
   if (tab === 'hisab') { const billed = S.bills.filter(b => b.c === c.id).reduce((x, b) => x + btot(b), 0), paid = S.rcpts.filter(r => r.c === c.id).reduce((x, r) => x + r.amt, 0);
-    body = `<div class="grid g4">${[['Kul bill', rs(billed)], ['Received', rs(paid)], ['Due', rs(d)]].map(([k, v], i) => `<div class="card kpi ${i === 2 && d > 0 ? 'alert' : ''}"><div class="k">${k}</div><div class="n">${v}</div></div>`).join('')}</div>
-     ${d > 0 ? `<div class="row wr"><button class="btn o sm" data-a="remind" data-id="${c.id}">Due reminder bhejein (app + WhatsApp)</button><a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/91${esc(c.mobile)}?text=${encodeURIComponent(`Namaste ${c.owner} ji, aapke Tender-Connect account me ${rs(d)} due hai. App ke Hisab section me bills dekh sakte hain.`)}">WhatsApp reminder</a></div>` : ''}
-     <div class="grid g2"><form class="card col" id="bf"><h2>Naya bill (kaam / fees)</h2>
-       <label class="fld">Kaam<select id="bd">${['Tender filing fee', 'Class-3 DSC', 'Online bid filing', 'Contractor registration', 'Class upgrade', 'CA turnover certificate', 'GST / ITR filing', 'EMD / BG arrangement', 'Other'].map(x => `<option>${x}</option>`).join('')}</select></label>
-       <label class="fld">Detail (optional)<input id="bdx" placeholder="Jaise: PCC Road Ward 14 tender"></label><label class="fld">Amount, GST se pehle (₹)<input id="ba" required inputmode="numeric" placeholder="Jaise 2457"></label>
-       <label class="row" style="font-size:14px"><input id="bg" type="checkbox" checked style="width:20px;height:20px"> GST 18% (CGST 9% + SGST 9%)</label><button class="btn" type="submit">Bill banayein</button></form>
+    body = `<div class="grid g4">${[['Total billed', rs(billed)], ['Received', rs(paid)], ['Outstanding', rs(d)]].map(([k, v], i) => `<div class="card kpi ${i === 2 && d > 0 ? 'alert' : ''}"><div class="k">${k}</div><div class="n">${v}</div></div>`).join('')}</div>
+     ${d > 0 ? `<div class="row wr"><button class="btn o sm" data-a="remind" data-id="${c.id}">Send payment reminder (in-app)</button><a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/91${esc(c.mobile)}?text=${encodeURIComponent(`Dear ${c.owner}, an amount of ${rs(d)} is outstanding on your Tender-Connect account. You can view the invoices in the Accounts section of the app.`)}">WhatsApp reminder</a></div>` : ''}
+     <div class="grid g2"><form class="card col" id="bf"><h2>New invoice (services / fees)</h2>
+       <label class="fld">Service<select id="bd">${['Tender filing fee', 'Class-3 DSC', 'Online bid filing', 'Contractor registration', 'Class upgrade', 'CA turnover certificate', 'GST / ITR filing', 'EMD / BG arrangement', 'Other'].map(x => `<option>${x}</option>`).join('')}</select></label>
+       <label class="fld">Details (optional)<input id="bdx" placeholder="E.g. PCC Road Ward 14 tender"></label><label class="fld">Amount before GST (₹)<input id="ba" required inputmode="numeric" placeholder="E.g. 2457"></label>
+       <label class="row" style="font-size:14px"><input id="bg" type="checkbox" checked style="width:20px;height:20px"> GST 18% (CGST 9% + SGST 9%)</label><button class="btn" type="submit">Create invoice</button></form>
       <form class="card col" id="rf"><h2>Payment received</h2><label class="fld">Amount (₹)<input id="ra" required inputmode="numeric" value="${d > 0 ? d : ''}"></label>
-       <label class="fld">Mode<select id="rm"><option>UPI</option><option>Cash</option><option>Bank transfer</option><option>Cheque</option></select></label><label class="fld">Reference (optional)<input id="rref" placeholder="UPI ref / cheque no."></label><button class="btn gr" type="submit">Receipt banayein</button></form></div>
-     <div class="card"><h2 style="margin-bottom:8px">Ledger</h2>${ledgerTbl(c.id)}<div class="note" style="margin-top:8px">Ye ledger aur bills client ke app me "Hisab / Ledger" me view-only dikhte hain.</div></div>`; }
-  if (tab === 'apps') { const L = S.apps.filter(a => a.c === c.id).reverse(); body = `<div class="card">${L.length ? appTbl(L) : '<div class="sub">Is client ki koi application nahi.</div>'}</div>`; }
+       <label class="fld">Mode<select id="rm"><option>UPI</option><option>Cash</option><option>Bank transfer</option><option>Cheque</option></select></label><label class="fld">Reference (optional)<input id="rref" placeholder="UPI ref / cheque no."></label><button class="btn gr" type="submit">Record receipt</button></form></div>
+     <div class="card"><h2 style="margin-bottom:8px">Ledger</h2>${ledgerTbl(c.id)}<div class="note" style="margin-top:8px">This ledger and the invoices are visible to the client (view-only) in the Accounts section of the app.</div></div>`; }
+  if (tab === 'apps') { const L = S.apps.filter(a => a.c === c.id).reverse(); body = `<div class="card">${L.length ? appTbl(L) : '<div class="sub">This client has no applications yet.</div>'}</div>`; }
   if (tab === 'info') body = `<div class="card"><div class="grid g4">${[['Owner', c.owner], ['Mobile', '+91 ' + c.mobile], ['District', c.dist], ['Registration', 'Class-' + ROM[c.cls]], ['Turnover', rs(c.to)], ['Joined', ago(c.joined)]].map(([k, v]) => `<div><div class="note">${k}</div><b>${esc(v)}</b></div>`).join('')}</div>
-    <div class="row wr" style="margin-top:14px"><button class="btn gr sm" data-a="pro1" data-id="${c.id}">Pro chalu karein (1 mahina)</button><span class="sub">UPI payment check karne ke baad dabayein</span></div>
-    <label class="fld" style="margin-top:14px">Internal note (sirf team dekhegi)<textarea id="cnote" data-cid="${c.id}" placeholder="Jaise: Road ke kaam me interest, bade tender ke liye JV chahiye">${esc(c.note || '')}</textarea></label></div>`;
-  return top(esc(c.name), back()) + `<div class="card row wr sp"><div><b>${esc(c.owner)}</b> · +91 ${esc(c.mobile)} · ${esc(c.dist)} · Class-${ROM[c.cls]}</div><div class="row wr">${planB(c)}${d > 0 ? `<span class="bdg b-hot">${rs(d)} due</span>` : ''}</div></div>
+    <div class="row wr" style="margin-top:14px"><button class="btn gr sm" data-a="pro1" data-id="${c.id}">Activate Pro (1 month)</button><span class="sub">Use only after the UPI payment has been verified</span></div>
+    <label class="fld" style="margin-top:14px">Internal note (visible to the team only)<textarea id="cnote" data-cid="${c.id}" placeholder="E.g. Interested in road works; needs a JV partner for larger tenders">${esc(c.note || '')}</textarea></label></div>`;
+  return top(esc(c.name), back()) + `<div class="card row wr sp"><div><b>${esc(c.owner)}</b> · +91 ${esc(c.mobile)} · ${esc(c.dist)} · Class-${ROM[c.cls]}</div><div class="row wr">${planB(c)}${d > 0 ? `<span class="bdg b-hot">${rs(d)} outstanding</span>` : ''}</div></div>
    <div class="tabs" role="tablist">${T.map(([k, l]) => `<button class="tab ${tab === k ? 'on' : ''}" role="tab" aria-selected="${tab === k}" data-a="ctab" data-k="${k}">${l}</button>`).join('')}</div>${body}`;
 },
 docs() {
   const P = S.docs.filter(d => d.st === 'pending').sort((a, b) => a.at - b.at);
-  return top('Document review') + `<div class="card"><div class="sub" style="margin-bottom:8px">Client ke upload kiye documents. Verify &amp; lock karne ke baad yahi documents har tender me use honge.</div>${P.length ? `<div class="scroll"><table class="tbl"><tr><th>Client</th><th>Document</th><th class="hide-s">Upload</th><th></th></tr>${P.map(d => `<tr><td><b>${esc(cl(d.c).name)}</b></td><td>${esc(d.n)}<div class="note">${d.file ? esc(d.file.name) : ''}</div></td><td class="hide-s sub">${ago(d.at)}</td><td><div class="row wr" style="gap:6px;justify-content:flex-end"><button class="btn g sm" data-a="dview" data-id="${d.id}">View</button><button class="btn gr sm" data-a="dlock" data-id="${d.id}">Verify &amp; lock</button><button class="btn r sm" data-a="drej" data-id="${d.id}">Reject</button></div></td></tr>`).join('')}</table></div>` : '<div class="sub">Sab documents review ho gaye.</div>'}</div>
-   <div class="card"><h2 style="margin-bottom:8px">Jaldi expire hone wale (30 din)</h2>${S.docs.filter(d => d.st === 'locked' && d.e && daysTo(d.e) <= 30).sort((a, b) => daysTo(a.e) - daysTo(b.e)).map(d => `<div class="q" style="padding:8px 0;cursor:pointer" data-a="goto" data-g='${esc(JSON.stringify({ v: 'client', id: d.c, tab: 'docs' }))}'><span class="bdg ${daysTo(d.e) < 0 ? 'b-hot' : 'b-new'}">${daysTo(d.e) < 0 ? 'Expired' : daysTo(d.e) + ' din'}</span><div><b style="font-size:14px">${esc(d.n)}</b><div class="sub">${esc(cl(d.c).name)} · renew service offer karein</div></div></div>`).join('') || '<div class="sub">Koi nahi</div>'}</div>`;
+  return top('Document review') + `<div class="card"><div class="sub" style="margin-bottom:8px">Documents uploaded by clients. Once verified and locked, they are used for every tender application.</div>${P.length ? `<div class="scroll"><table class="tbl"><tr><th>Client</th><th>Document</th><th class="hide-s">Upload</th><th></th></tr>${P.map(d => `<tr><td><b>${esc(cl(d.c).name)}</b></td><td>${esc(EN(d.n))}<div class="note">${d.file ? esc(d.file.name) : ''}</div></td><td class="hide-s sub">${ago(d.at)}</td><td><div class="row wr" style="gap:6px;justify-content:flex-end"><button class="btn g sm" data-a="dview" data-id="${d.id}">View</button><button class="btn gr sm" data-a="dlock" data-id="${d.id}">Verify &amp; lock</button><button class="btn r sm" data-a="drej" data-id="${d.id}">Reject</button></div></td></tr>`).join('')}</table></div>` : '<div class="sub">All documents have been reviewed.</div>'}</div>
+   <div class="card"><h2 style="margin-bottom:8px">Expiring within 30 days</h2>${S.docs.filter(d => d.st === 'locked' && d.e && daysTo(d.e) <= 30).sort((a, b) => daysTo(a.e) - daysTo(b.e)).map(d => `<div class="q" style="padding:8px 0;cursor:pointer" data-a="goto" data-g='${esc(JSON.stringify({ v: 'client', id: d.c, tab: 'docs' }))}'><span class="bdg ${daysTo(d.e) < 0 ? 'b-hot' : 'b-new'}">${daysTo(d.e) < 0 ? 'Expired' : daysTo(d.e) + 'd'}</span><div><b style="font-size:14px">${esc(EN(d.n))}</b><div class="sub">${esc(cl(d.c).name)} · offer renewal service</div></div></div>`).join('') || '<div class="sub">None</div>'}</div>`;
 },
 hisab() {
   const L = S.clients.map(c => { const d = due(c.id), bs = S.bills.filter(b => b.c === c.id), ob = bs.length ? Math.max(...bs.map(b => -daysTo(b.d))) : 0; return { c, d, ob }; }).filter(x => x.d > 0).sort((a, b) => b.d - a.d);
   const billed = S.bills.reduce((x, b) => x + btot(b), 0), rec = S.rcpts.reduce((x, r) => x + r.amt, 0);
-  return top('Hisab / Dues') + `<div class="grid g4">${[['Kul billing', rs(billed)], ['Received', rs(rec)], ['Total due', rs(billed - rec)], ['Due wale clients', L.length]].map(([k, v], i) => `<div class="card kpi ${i === 2 ? 'alert' : ''}"><div class="k">${k}</div><div class="n">${v}</div></div>`).join('')}</div>
-  <div class="card"><h2 style="margin-bottom:8px">Kisse kitna lena hai</h2><div class="scroll"><table class="tbl"><tr><th>Client</th><th class="n">Due</th><th class="hide-s n">Sabse purana bill</th><th></th></tr>${L.map(x => `<tr><td><b>${esc(x.c.name)}</b><div class="sub">+91 ${esc(x.c.mobile)}</div></td><td class="n" style="color:#B91C1C;font-weight:700">${rs(x.d)}</td><td class="hide-s n">${x.ob} din</td><td><div class="row wr" style="gap:6px;justify-content:flex-end"><button class="btn g sm" data-a="goto" data-g='${esc(JSON.stringify({ v: 'client', id: x.c.id, tab: 'hisab' }))}'>Ledger</button><button class="btn o sm" data-a="remind" data-id="${x.c.id}">Reminder</button></div></td></tr>`).join('') || '<tr><td colspan="4" class="sub">Kisi ka due nahi</td></tr>'}</table></div></div>
-  <div class="card"><h2 style="margin-bottom:8px">Recent bills</h2><div class="scroll"><table class="tbl"><tr><th>Bill</th><th>Client</th><th class="n">Amount</th></tr>${S.bills.slice().reverse().slice(0, 8).map(b => `<tr class="ck" data-a="inv" data-id="${S.bills.indexOf(b)}"><td><b>${esc(b.no)}</b><div class="note">${fd(b.d)}</div></td><td>${esc(cl(b.c).name)}<div class="sub">${esc(b.desc)}</div></td><td class="n">${rs(btot(b))}</td></tr>`).join('')}</table></div></div>`;
+  return top('Accounts & Dues') + `<div class="grid g4">${[['Total billed', rs(billed)], ['Received', rs(rec)], ['Total outstanding', rs(billed - rec)], ['Clients with dues', L.length]].map(([k, v], i) => `<div class="card kpi ${i === 2 ? 'alert' : ''}"><div class="k">${k}</div><div class="n">${v}</div></div>`).join('')}</div>
+  <div class="card"><h2 style="margin-bottom:8px">Outstanding by client</h2><div class="scroll"><table class="tbl"><tr><th>Client</th><th class="n">Outstanding</th><th class="hide-s n">Oldest invoice</th><th></th></tr>${L.map(x => `<tr><td><b>${esc(x.c.name)}</b><div class="sub">+91 ${esc(x.c.mobile)}</div></td><td class="n" style="color:#B91C1C;font-weight:700">${rs(x.d)}</td><td class="hide-s n">${x.ob} days</td><td><div class="row wr" style="gap:6px;justify-content:flex-end"><button class="btn g sm" data-a="goto" data-g='${esc(JSON.stringify({ v: 'client', id: x.c.id, tab: 'hisab' }))}'>Ledger</button><button class="btn o sm" data-a="remind" data-id="${x.c.id}">Reminder</button></div></td></tr>`).join('') || '<tr><td colspan="4" class="sub">No outstanding dues</td></tr>'}</table></div></div>
+  <div class="card"><h2 style="margin-bottom:8px">Recent invoices</h2><div class="scroll"><table class="tbl"><tr><th>Invoice</th><th>Client</th><th class="n">Amount</th></tr>${S.bills.slice().reverse().slice(0, 8).map(b => `<tr class="ck" data-a="inv" data-id="${S.bills.indexOf(b)}"><td><b>${esc(b.no)}</b><div class="note">${fd(b.d)}</div></td><td>${esc(cl(b.c).name)}<div class="sub">${esc(EN(b.desc))}</div></td><td class="n">${rs(btot(b))}</td></tr>`).join('')}</table></div></div>${S.bills.length ? '' : '<div class="sub">No invoices yet</div>'}`;
 },
 support() {
   return top('Support') + S.tix.slice().reverse().map(k => { const c = cl(k.c); return `<div class="card col"><div class="row sp wr"><b>#${k.no} · ${esc(c.name)}</b><div class="row">${c.plan === 'free' ? '<span class="bdg b-pur">Free user (lead)</span>' : planB(c)}<span class="bdg ${k.reply ? 'b-ok' : 'b-new'}">${k.reply ? 'Replied' : 'Open · ' + ago(k.at)}</span></div></div>
-   <div style="font-size:15px">"${esc(k.q)}"</div>${k.reply ? `<div class="sub" style="background:var(--soft);padding:10px;border-radius:10px">Jawab: ${esc(k.reply)}</div>` : `<label class="fld">Jawab likhein<textarea id="tr${k.no}" placeholder="Contractor ko jawab… free user hai to plan ka offer bhi bata sakte hain"></textarea></label><button class="btn sm" style="align-self:flex-start" data-a="treply" data-id="${k.no}">Reply bhejein</button>`}</div>`; }).join('');
+   <div style="font-size:15px">"${esc(k.q)}"</div>${k.reply ? `<div class="sub" style="background:var(--soft);padding:10px;border-radius:10px">Reply: ${esc(k.reply)}</div>` : `<label class="fld">Your reply<textarea id="tr${k.no}" placeholder="Reply to the contractor. For free users, you may also mention the Pro plan."></textarea></label><button class="btn sm" style="align-self:flex-start" data-a="treply" data-id="${k.no}">Send reply</button>`}</div>`; }).join('') || '<div class="card sub">No support queries yet.</div>';
 },
 leads() {
   const L = S.clients.filter(c => c.plan !== 'pro').sort((a, b) => (a.plan === 'trial' ? a.days : 99) - (b.plan === 'trial' ? b.days : 99));
-  return top('Leads') + `<div class="card"><div class="sub" style="margin-bottom:8px">Free users aur jinka trial khatam hone wala hai. Inhe call karke ₹${S.set.price}/month plan ya services offer karein.</div><div class="scroll"><table class="tbl"><tr><th>Contractor</th><th>Plan</th><th class="hide-s">Activity</th><th>Lead status</th><th></th></tr>
-  ${L.map(c => `<tr><td><b>${esc(c.name)}</b><div class="sub">${esc(c.owner)} · ${esc(c.mobile)}</div></td><td>${planB(c)}</td><td class="hide-s sub">${S.tix.filter(k => k.c === c.id).length} sawaal · ${S.apps.filter(a => a.c === c.id).length} apply</td>
+  return top('Leads') + `<div class="card"><div class="sub" style="margin-bottom:8px">Free users and users whose trial is ending soon. Follow up with them to offer the ₹${S.set.price}/month plan or filing services.</div><div class="scroll"><table class="tbl"><tr><th>Contractor</th><th>Plan</th><th class="hide-s">Activity</th><th>Lead status</th><th></th></tr>
+  ${L.map(c => `<tr><td><b>${esc(c.name)}</b><div class="sub">${esc(c.owner)} · ${esc(c.mobile)}</div></td><td>${planB(c)}</td><td class="hide-s sub">${S.tix.filter(k => k.c === c.id).length} queries · ${S.apps.filter(a => a.c === c.id).length} applications</td>
    <td><select aria-label="Lead status ${esc(c.name)}" data-lead="${c.id}" class="srch" style="width:auto">${['New', 'Contacted', 'Interested', 'Converted', 'Not interested'].map(s => `<option ${(S.leadSt[c.id] || 'New') === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
-   <td><a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/91${esc(c.mobile)}?text=${encodeURIComponent(`Namaste ${c.owner} ji! Tender-Connect Pro sirf ₹${S.set.price}/month me: aapke district ke saare tender, L1 analysis aur alerts.`)}">Offer bhejein</a></td></tr>`).join('')}</table></div></div>`;
+   <td><a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/91${esc(c.mobile)}?text=${encodeURIComponent(`Dear ${c.owner}, Tender-Connect Pro is available at just ₹${S.set.price}/month: all tenders in your district, L1 analysis and instant alerts.`)}">Send offer</a></td></tr>`).join('')}</table></div></div>`;
 },
 subs() {
   const P = S.clients.filter(c => c.plan === 'pro'), Tr = S.clients.filter(c => c.plan === 'trial');
-  return top('Subscriptions') + `<div class="grid g4">${[['Pro subscribers', P.length], ['MRR', rs(P.length * S.set.price)], ['Trial chal rahe', Tr.length], ['Is hafte renew', P.filter(c => c.days <= 7).length]].map(([k, v]) => `<div class="card kpi"><div class="k">${k}</div><div class="n">${v}</div></div>`).join('')}</div>
-  <div class="card"><div class="scroll"><table class="tbl"><tr><th>Contractor</th><th>Plan</th><th class="hide-s">Joined</th><th class="n">Amount</th></tr>${[...P, ...Tr].sort((a, b) => a.days - b.days).map(c => `<tr class="ck" data-a="goto" data-g='${esc(JSON.stringify({ v: 'client', id: c.id, tab: 'info' }))}'><td><b>${esc(c.name)}</b><div class="sub">${esc(c.dist)}</div></td><td>${planB(c)}</td><td class="hide-s sub">${ago(c.joined)}</td><td class="n">${c.plan === 'pro' ? rs(S.set.price) + '/m' : '—'}</td></tr>`).join('')}</table></div><div class="note" style="margin-top:8px">Abhi Pro plan client ke profile se "Pro chalu karein" dabake lagta hai (UPI payment check karne ke baad).</div></div>`;
+  return top('Subscriptions') + `<div class="grid g4">${[['Pro subscribers', P.length], ['MRR', rs(P.length * S.set.price)], ['Active trials', Tr.length], ['Renewals this week', P.filter(c => c.days <= 7).length]].map(([k, v]) => `<div class="card kpi"><div class="k">${k}</div><div class="n">${v}</div></div>`).join('')}</div>
+  <div class="card"><div class="scroll"><table class="tbl"><tr><th>Contractor</th><th>Plan</th><th class="hide-s">Joined</th><th class="n">Amount</th></tr>${[...P, ...Tr].sort((a, b) => a.days - b.days).map(c => `<tr class="ck" data-a="goto" data-g='${esc(JSON.stringify({ v: 'client', id: c.id, tab: 'info' }))}'><td><b>${esc(c.name)}</b><div class="sub">${esc(c.dist)}</div></td><td>${planB(c)}</td><td class="hide-s sub">${ago(c.joined)}</td><td class="n">${c.plan === 'pro' ? rs(S.set.price) + '/mo' : '—'}</td></tr>`).join('')}</table></div><div class="note" style="margin-top:8px">Pro is currently activated manually from the client profile (Activate Pro), after the UPI payment has been verified.</div></div>`;
 },
 tenders() {
-  return top('Tenders') + `<div class="card"><div class="sub" style="margin-bottom:8px">Portals se aaye naye tender pehle "Review" me aate hain. Check karke publish karne par contractors ke app me dikhenge.</div><div class="scroll"><table class="tbl"><tr><th>Tender</th><th class="hide-s">Source</th><th class="n">Value</th><th>Status</th><th></th></tr>
-   ${S.tenders.slice().sort((a, b) => (a.st === 'review' ? 0 : 1) - (b.st === 'review' ? 0 : 1)).map(t => `<tr><td><b>${esc(t.title)}</b><div class="sub">${esc(t.dept)} · ${esc(t.dist)} · last date ${dt(t.days)}</div></td><td class="hide-s sub">${esc(t.src)}</td><td class="n">${rs(t.val)}</td><td>${t.st === 'review' ? '<span class="bdg b-yel">Review</span>' : '<span class="bdg b-ok">Live</span>'}</td><td>${t.st === 'review' ? `<button class="btn gr sm" data-a="tpub" data-id="${t.id}">Publish</button>` : `<span class="sub">${S.apps.filter(a => a.t === t.id).length} apply</span>`}</td></tr>`).join('')}</table></div></div>
-  <form class="card col" id="tf"><h2>Tender manually add karein</h2><div class="grid g4"><label class="fld" style="grid-column:1/-1">Tender ka naam<input id="tt" required placeholder="Jaise: Construction of PCC road, Ward 22"></label>
-   <label class="fld">Department<input id="tdp" required placeholder="Jaise: Nagar Nigam Patna"></label><label class="fld">District<input id="tdi" required value="Patna"></label>
-   <label class="fld">Value (₹)<input id="tv" required inputmode="numeric"></label><label class="fld">Last date tak din<input id="tdy" required inputmode="numeric" value="10"></label>
+  return top('Tenders') + `<div class="card"><div class="sub" style="margin-bottom:8px">New tenders fetched from portals are held in Review. Once checked and published, they appear in the contractor app.</div><div class="scroll"><table class="tbl"><tr><th>Tender</th><th class="hide-s">Source</th><th class="n">Value</th><th>Status</th><th></th></tr>
+   ${S.tenders.slice().sort((a, b) => (a.st === 'review' ? 0 : 1) - (b.st === 'review' ? 0 : 1)).map(t => `<tr><td><b>${esc(t.title)}</b><div class="sub">${esc(t.dept)} · ${esc(t.dist)} · closes ${dt(t.days)}</div></td><td class="hide-s sub">${esc(t.src)}</td><td class="n">${rs(t.val)}</td><td>${t.st === 'review' ? '<span class="bdg b-yel">Review</span>' : '<span class="bdg b-ok">Live</span>'}</td><td>${t.st === 'review' ? `<button class="btn gr sm" data-a="tpub" data-id="${t.id}">Publish</button>` : `<span class="sub">${S.apps.filter(a => a.t === t.id).length} applications</span>`}</td></tr>`).join('')}</table></div></div>
+  <form class="card col" id="tf"><h2>Add tender manually</h2><div class="grid g4"><label class="fld" style="grid-column:1/-1">Tender title<input id="tt" required placeholder="E.g. Construction of PCC road, Ward 22"></label>
+   <label class="fld">Department<input id="tdp" required placeholder="E.g. Patna Municipal Corporation"></label><label class="fld">District<input id="tdi" required value="Patna"></label>
+   <label class="fld">Value (₹)<input id="tv" required inputmode="numeric"></label><label class="fld">Days until closing<input id="tdy" required inputmode="numeric" value="10"></label>
    <label class="fld">Category<select id="tcat"><option>Civil</option><option>Electrical</option><option>Supply</option></select></label><label class="fld">Level<select id="tlv"><option>State</option><option>Central</option><option>Local</option></select></label>
    <label class="fld">State<input id="tst" value="Bihar"></label><label class="fld">Min class (1-5)<input id="tcls" inputmode="numeric" value="5"></label>
-   <label class="fld" style="grid-column:1/-1">Short summary (contractor ko dikhega)<input id="tsum" placeholder="Jaise: Ward 22 me 800 m PCC road, 4 mahine"></label></div><button class="btn" type="submit" style="align-self:flex-start">Add &amp; publish</button></form>`;
+   <label class="fld" style="grid-column:1/-1">Short summary (shown to contractors)<input id="tsum" placeholder="E.g. 800 m PCC road in Ward 22, 4 months"></label></div><button class="btn" type="submit" style="align-self:flex-start">Add &amp; publish</button></form>`;
 },
 team() {
-  return top('Team') + `<div class="card"><div class="scroll"><table class="tbl"><tr><th>Staff</th><th class="n">Chal rahi</th><th class="n">Bid submit</th><th class="n">Jeete</th><th class="n hide-s">Fee collected</th></tr>
+  return top('Team') + `<div class="card"><div class="scroll"><table class="tbl"><tr><th>Staff</th><th class="n">Active</th><th class="n">Bids submitted</th><th class="n">Won</th><th class="n hide-s">Fee collected</th></tr>
   ${S.staff.map(s => { const A = S.apps.filter(a => a.staff === s.n); return `<tr><td><b>${esc(s.n)}</b><div class="sub">${esc(s.r)}</div></td><td class="n">${A.filter(a => a.st > 0 && a.st < 4).length}</td><td class="n">${A.filter(a => a.st >= 4).length}</td><td class="n">${A.filter(a => a.result === 'won').length}</td><td class="n hide-s">${rs(A.filter(a => a.paid).reduce((x, a) => x + a.fee, 0))}</td></tr>`; }).join('')}</table></div></div>
-  <form class="card row wr" id="sf" style="align-items:flex-end"><label class="fld" style="flex:1;min-width:160px">Naam<input id="sn" required></label><label class="fld" style="flex:1;min-width:160px">Mobile (isi se admin login)<input id="sm" required inputmode="numeric" maxlength="10"></label><label class="fld" style="flex:1;min-width:160px">Kaam<input id="sr" required placeholder="Jaise: Bid filing"></label><button class="btn" type="submit">Staff add karein</button></form>`;
+  <form class="card row wr" id="sf" style="align-items:flex-end"><label class="fld" style="flex:1;min-width:160px">Name<input id="sn" required></label><label class="fld" style="flex:1;min-width:160px">Mobile (used for admin sign-in)<input id="sm" required inputmode="numeric" maxlength="10"></label><label class="fld" style="flex:1;min-width:160px">Role<input id="sr" required placeholder="E.g. Bid filing"></label><button class="btn" type="submit">Add staff</button></form>`;
 },
 settings() {
-  return top('Settings') + `<form class="card col" id="setf"><h2>Alerts</h2><div class="grid g2"><label class="fld">Nayi apply request ka email kis par jaye<input id="se" type="email" value="${esc(S.set.email)}" placeholder="aapka-email@firm.in"></label><label class="fld">WhatsApp alert number<input id="sw" inputmode="numeric" value="${esc(S.set.wa)}" placeholder="10 digit"></label>
-   <label class="fld">SLA: kitne minute me contact karna hai<input id="ssla" inputmode="numeric" value="${S.set.sla}"></label><label class="fld">Subscription price (₹/month)<input id="sp" inputmode="numeric" value="${S.set.price}"></label></div>
-   <h2>Filing fee slabs (tender value ke hisaab se)</h2><div class="grid g4">${['10 lakh tak', '10–50 lakh', '50 lakh–1 Cr', '1 Cr se upar'].map((l, i) => `<label class="fld">${l}<input id="sl${i}" inputmode="numeric" value="${S.set.slabs[i]}"></label>`).join('')}</div>
-   <button class="btn" type="submit" style="align-self:flex-start">Save karein</button></form>
-  <div class="card col"><h2>Alerts log (nayi requests, documents, payments)</h2>${S.mails.slice().reverse().map(m => `<div style="border-top:1px solid var(--line);padding-top:10px"><div class="note">To: ${esc(S.set.email || '(email set karein)')} · ${ago(m.at)}</div><b>${esc(m.sub)}</b><div class="sub" style="white-space:pre-line">${esc(m.body)}</div></div>`).join('') || '<div class="sub">Abhi koi email nahi. "Demo: nayi apply request" dabake dekhein.</div>'}
-   <div class="note">Email bhejna abhi chalu nahi hai (Resend key aane par jodenge). Tab tak har alert yahan aur Alerts button me aata hai, aur page har 30 second me apne aap refresh hota hai.</div></div>
-  <div class="card"><h2>Bill ki detail</h2><div class="sub">Firm: <b>${esc(S.set.firm.name || '')}</b> · UPI: <b>${esc(S.set.firm.upi || '')}</b> · SAC: ${esc(S.set.firm.sac || '')}</div></div>
-  <button class="btn g" data-a="logout" style="align-self:flex-start">Logout</button>`;
+  return top('Settings') + `<form class="card col" id="setf"><h2>Alerts</h2><div class="grid g2"><label class="fld">Email for new application alerts<input id="se" type="email" value="${esc(S.set.email)}" placeholder="name@firm.in"></label><label class="fld">WhatsApp alert number<input id="sw" inputmode="numeric" value="${esc(S.set.wa)}" placeholder="10-digit mobile"></label>
+   <label class="fld">SLA: first contact within (minutes)<input id="ssla" inputmode="numeric" value="${S.set.sla}"></label><label class="fld">Subscription price (₹/month)<input id="sp" inputmode="numeric" value="${S.set.price}"></label></div>
+   <h2>Filing fee slabs (by tender value)</h2><div class="grid g4">${['Up to ₹10 lakh', '₹10–50 lakh', '₹50 lakh–1 Cr', 'Above ₹1 Cr'].map((l, i) => `<label class="fld">${l}<input id="sl${i}" inputmode="numeric" value="${S.set.slabs[i]}"></label>`).join('')}</div>
+   <button class="btn" type="submit" style="align-self:flex-start">Save settings</button></form>
+  <div class="card col"><h2>Alerts log (applications, documents, payments)</h2>${S.mails.slice().reverse().map(m => `<div style="border-top:1px solid var(--line);padding-top:10px"><div class="note">To: ${esc(S.set.email || '(email not set)')} · ${ago(m.at)}</div><b>${esc(EN(m.sub))}</b><div class="sub" style="white-space:pre-line">${esc(EN(m.body))}</div></div>`).join('') || '<div class="sub">No alerts yet.</div>'}
+   <div class="note">Email delivery is not enabled yet. Until then, every alert appears here and under the Alerts button, and this page refreshes automatically every 30 seconds.</div></div>
+  <div class="card"><h2>Invoice details</h2><div class="sub">Firm: <b>${esc(S.set.firm.name || '')}</b> · UPI: <b>${esc(S.set.firm.upi || '')}</b> · SAC: ${esc(S.set.firm.sac || '')}</div></div>
+  <button class="btn g" data-a="logout" style="align-self:flex-start">Sign out</button>`;
 }
 };
 
 function overlay() {
   if (!ov) return '';
   if (ov.k === 'doc') { const d = S.docs.find(x => x.id === ov.id), [s, b] = dstat(d);
-    return `<div class="ov" data-a="close"><div role="dialog" aria-label="${esc(d.n)}"><div class="row sp"><h2>${esc(d.n)}</h2><button class="btn g sm" data-a="close">Band</button></div><div class="sub">${esc(cl(d.c).name)} · <span class="bdg ${b}">${esc(s)}</span></div>
-     ${d.file && /^image\//.test(d.file.type || '') ? `<img src="/api/docs/${esc(d.uid)}" alt="${esc(d.n)}" style="width:100%;border-radius:10px">` : `<div class="card" style="text-align:center;background:var(--soft)"><b>${esc(d.file ? d.file.name : 'File nahi')}</b><div class="note">${d.file ? kb(d.file.size) : ''}</div>${d.file ? `<a class="btn g sm" style="margin-top:10px" href="/api/docs/${esc(d.uid)}" target="_blank" rel="noopener">File kholein</a>` : ''}</div>`}
-     ${d.st === 'pending' ? `<label class="fld">Reject ka kaaran (agar reject karein)<input id="rjr" placeholder="Jaise: photo saaf nahi hai"></label><div class="row wr"><button class="btn gr" data-a="dlock" data-id="${d.id}">Verify &amp; lock</button><button class="btn r" data-a="drej" data-id="${d.id}">Reject</button></div>` : ''}</div></div>`; }
+    return `<div class="ov" data-a="close"><div role="dialog" aria-label="${esc(EN(d.n))}"><div class="row sp"><h2>${esc(EN(d.n))}</h2><button class="btn g sm" data-a="close">Close</button></div><div class="sub">${esc(cl(d.c).name)} · <span class="bdg ${b}">${esc(s)}</span></div>
+     ${d.file && /^image\//.test(d.file.type || '') ? `<img src="/api/docs/${esc(d.uid)}" alt="${esc(d.n)}" style="width:100%;border-radius:10px">` : `<div class="card" style="text-align:center;background:var(--soft)"><b>${esc(d.file ? d.file.name : 'No file')}</b><div class="note">${d.file ? kb(d.file.size) : ''}</div>${d.file ? `<a class="btn g sm" style="margin-top:10px" href="/api/docs/${esc(d.uid)}" target="_blank" rel="noopener">Open file</a>` : ''}</div>`}
+     ${d.st === 'pending' ? `<label class="fld">Reason for rejection (if rejecting)<input id="rjr" placeholder="E.g. Image is not legible"></label><div class="row wr"><button class="btn gr" data-a="dlock" data-id="${d.id}">Verify &amp; lock</button><button class="btn r" data-a="drej" data-id="${d.id}">Reject</button></div>` : ''}</div></div>`; }
   if (ov.k === 'inv') { const b = S.bills[ov.id], c = cl(b.c), cg = Math.floor(b.gst / 2);
-    return `<div class="ov" data-a="close"><div role="dialog" aria-label="Invoice ${esc(b.no)}"><div class="row sp"><h2>TAX INVOICE · ${esc(b.no)}</h2><button class="btn g sm" data-a="close">Band</button></div><div class="sub">Date ${fd(b.d)} · ${esc(S.set.firm.name || '')} · UPI ${esc(S.set.firm.upi || '')}</div>
+    return `<div class="ov" data-a="close"><div role="dialog" aria-label="Invoice ${esc(b.no)}"><div class="row sp"><h2>TAX INVOICE · ${esc(b.no)}</h2><button class="btn g sm" data-a="close">Close</button></div><div class="sub">Date ${fd(b.d)} · ${esc(S.set.firm.name || '')} · UPI ${esc(S.set.firm.upi || '')}</div>
      <div class="card" style="background:var(--soft)"><div class="note">Bill to</div><b>${esc(c.name)}</b><div class="sub">${esc(c.owner)} · +91 ${esc(c.mobile)} · ${esc(c.dist)}</div></div>
-     <table class="tbl"><tr><th>Vivaran</th><th class="n">Amount</th></tr><tr><td>${esc(b.desc)}</td><td class="n">${rs(b.tx)}</td></tr>${b.gst ? `<tr><td>CGST 9%</td><td class="n">${rs(cg)}</td></tr><tr><td>SGST 9%</td><td class="n">${rs(b.gst - cg)}</td></tr>` : ''}<tr><td><b>Total</b></td><td class="n"><b>${rs(btot(b))}</b></td></tr></table></div></div>`; }
+     <table class="tbl"><tr><th>Particulars</th><th class="n">Amount</th></tr><tr><td>${esc(EN(b.desc))}</td><td class="n">${rs(b.tx)}</td></tr>${b.gst ? `<tr><td>CGST 9%</td><td class="n">${rs(cg)}</td></tr><tr><td>SGST 9%</td><td class="n">${rs(b.gst - cg)}</td></tr>` : ''}<tr><td><b>Total</b></td><td class="n"><b>${rs(btot(b))}</b></td></tr></table></div></div>`; }
   return '';
 }
 function render() {
   document.querySelector('.side').style.display = S.me ? '' : 'none';
   $('#side').innerHTML = `<div class="brand"><div class="logo">TC</div><div><b>Tender-Connect</b><span>Admin · filing &amp; support team</span></div></div>` +
     NAV.map(([k, l]) => { const n = cnt(k), on = V.v === k || (k === 'apps' && V.v === 'app') || (k === 'clients' && V.v === 'client'); return `<button class="nv ${on ? 'on' : ''}" data-a="nav" data-k="${k}" ${on ? 'aria-current="page"' : ''}>${l}${n ? `<span class="c">${n}</span>` : ''}</button>`; }).join('');
-  $('#main').innerHTML = VIEWS[V.v]() + (S.me ? `<div class="note">"Sample" source wale tender testing ke liye hain. Logged in: ${esc(S.me.name)} (${esc(S.me.role)})</div>` : '');
+  $('#main').innerHTML = VIEWS[V.v]() + (S.me ? `<div class="note">Tenders with source "Sample" are for testing only. Signed in as ${esc(S.me.name)} (${esc(S.me.role)})</div>` : '');
   $('#layer').innerHTML = overlay();
 }
 document.addEventListener('click', ev => {
@@ -316,49 +351,49 @@ document.addEventListener('click', ev => {
   else if (a === 'goto') { ov = null; go(JSON.parse(b.dataset.g)); }
   else if (a === 'back') { V = hist.pop() || { v: 'dash' }; render(); }
   else if (a === 'bell') { bellOpen = !bellOpen; if (!bellOpen) { S.seenAt = Date.now(); LOCAL.seenAt = S.seenAt; save(); } render(); }
-  else if (a === 'refresh') load().then(() => toast('Refresh ho gaya'));
+  else if (a === 'refresh') load().then(() => toast('Refreshed'));
   else if (a === 'ctab') { V = Object.assign({}, V, { tab: k }); render(); }
   else if (a === 'dview') { ov = { k: 'doc', id }; render(); }
   else if (a === 'inv') { ov = { k: 'inv', id }; render(); }
-  else if (a === 'dlock') { const d = D(); ov = null; doAct('doc_lock', { uid: d.uid }, `${d.n} verify ho ke lock ho gaya. Ab tender me use hoga.`); }
-  else if (a === 'drej') { const d = D(), r = $('#rjr'); ov = null; doAct('doc_reject', { uid: d.uid, note: (r && r.value.trim()) || '' }, 'Reject kiya, client ko dikhega'); }
-  else if (a === 'dunlock') doAct('doc_unlock', { uid: D().uid }, 'Unlock: client ab naya document daal sakta hai');
-  else if (a === 'amsg' || a === 'areq') { const v = $('#amsg').value.trim(); if (!v) return toast('Pehle message likhein'); doAct(a === 'areq' ? 'app_docreq' : 'app_msg', { no: id, x: v }, 'Contractor ke app me chala gaya'); }
-  else if (a === 'abill') doAct('app_bill', { no: id }, 'Bill client ke ledger me jud gaya');
-  else if (a === 'apaid') doAct('app_paid', { no: id }, 'Fee paid mark ho gayi. Hisab me receipt bhi bana dein.');
-  else if (a === 'ares') doAct('app_result', { no: id, r: k }, 'Result update ho gaya');
-  else if (a === 'remind') doAct('remind', { c: C().uid }, `Reminder: ${C().name} ke app me notification`);
-  else if (a === 'pro1') doAct('plan_pro', { c: C().uid, months: 1 }, 'Pro plan 1 mahine ke liye chalu');
-  else if (a === 'treply') { const v = $('#tr' + id).value.trim(); if (!v) return toast('Pehle jawab likhein'); doAct('ticket_reply', { no: id, x: v }, 'Jawab contractor ke chat me chala gaya'); }
-  else if (a === 'tpub') doAct('tender_publish', { uid: S.tenders.find(t => t.id === id).uid }, 'Tender live ho gaya');
+  else if (a === 'dlock') { const d = D(); ov = null; doAct('doc_lock', { uid: d.uid }, `${EN(d.n)} verified and locked. It will now be used for tender applications.`); }
+  else if (a === 'drej') { const d = D(), r = $('#rjr'); ov = null; doAct('doc_reject', { uid: d.uid, note: (r && r.value.trim()) || '' }, 'Document rejected. The client has been notified.'); }
+  else if (a === 'dunlock') doAct('doc_unlock', { uid: D().uid }, 'Document unlocked. The client can now upload a new version.');
+  else if (a === 'amsg' || a === 'areq') { const v = $('#amsg').value.trim(); if (!v) return toast('Please enter a message first.'); doAct(a === 'areq' ? 'app_docreq' : 'app_msg', { no: id, x: v }, 'Sent to the contractor\'s app.'); }
+  else if (a === 'abill') doAct('app_bill', { no: id }, 'Invoice added to the client ledger.');
+  else if (a === 'apaid') doAct('app_paid', { no: id }, 'Fee marked as received. Please also record the receipt under Accounts.');
+  else if (a === 'ares') doAct('app_result', { no: id, r: k }, 'Result updated.');
+  else if (a === 'remind') doAct('remind', { c: C().uid }, `Payment reminder sent to ${C().name} (in-app).`);
+  else if (a === 'pro1') doAct('plan_pro', { c: C().uid, months: 1 }, 'Pro plan activated for 1 month.');
+  else if (a === 'treply') { const v = $('#tr' + id).value.trim(); if (!v) return toast('Please enter a reply first.'); doAct('ticket_reply', { no: id, x: v }, 'Reply sent to the contractor\'s chat.'); }
+  else if (a === 'tpub') doAct('tender_publish', { uid: S.tenders.find(t => t.id === id).uid }, 'Tender published.');
   else if (a === 'otpback') { otpSent = false; render(); }
   else if (a === 'logout') http('/api/auth/logout', { admin: true }).catch(() => {}).finally(() => { S = empty(); otpSent = false; V = { v: 'login' }; render(); });
 });
 document.addEventListener('change', ev => { const el = ev.target;
-  if (el.dataset.ast) doAct('app_stage', { no: +el.dataset.ast, st: +el.value }, 'Status update: contractor ko dikhega');
+  if (el.dataset.ast) doAct('app_stage', { no: +el.dataset.ast, st: +el.value }, 'Status updated. The contractor can see the change.');
   if (el.dataset.asf !== undefined) doAct('app_assign', { no: +el.dataset.asf, staff: el.value });
-  if (el.dataset.lead) { const c = cl(+el.dataset.lead); if (el.value === 'Converted') doAct('plan_pro', { c: c.uid, months: 1 }, 'Converted: Pro 1 mahine ke liye chalu'); else doAct('lead', { c: c.uid, v: el.value }, 'Lead status update'); }
+  if (el.dataset.lead) { const c = cl(+el.dataset.lead); if (el.value === 'Converted') doAct('plan_pro', { c: c.uid, months: 1 }, 'Converted: Pro plan activated for 1 month.'); else doAct('lead', { c: c.uid, v: el.value }, 'Lead status updated.'); }
   if (el.id === 'fst') { f.st = el.value; render(); } if (el.id === 'fsf') { f.staff = el.value; render(); }
-  if (el.id === 'cnote') doAct('client_note', { c: cl(+el.dataset.cid).uid, x: el.value }, 'Note save ho gaya');
+  if (el.id === 'cnote') doAct('client_note', { c: cl(+el.dataset.cid).uid, x: el.value }, 'Note saved.');
 });
 document.addEventListener('input', ev => { if (ev.target.id === 'fq') { f.q = ev.target.value; const p = ev.target.selectionStart; render(); const n = $('#fq'); n.focus(); n.setSelectionRange(p, p); } });
 document.addEventListener('submit', ev => { ev.preventDefault(); const id = ev.target.id, num = s => parseInt(($(s).value || '').replace(/\D/g, '')) || 0;
   if (id === 'lf') {
     if (busy) return;
-    if (!otpSent) { otpPhone = $('#lm').value.replace(/\D/g, '').slice(-10); if (!/^[6-9]\d{9}$/.test(otpPhone)) return toast('Sahi 10 digit mobile daalein');
-      busy = true; render(); http('/api/auth/send-otp', { phone: otpPhone, admin: true }).then(r => { otpSent = true; toast(r.test ? 'Test mode: OTP 123456 daalein' : 'OTP bheja gaya'); }, e => toast(e.message)).finally(() => { busy = false; render(); }); }
+    if (!otpSent) { otpPhone = $('#lm').value.replace(/\D/g, '').slice(-10); if (!/^[6-9]\d{9}$/.test(otpPhone)) return toast('Please enter a valid 10-digit mobile number.');
+      busy = true; render(); http('/api/auth/send-otp', { phone: otpPhone, admin: true }).then(r => { otpSent = true; toast(r.test ? 'Test mode: use OTP 123456' : 'OTP sent.'); }, e => toast(e.message)).finally(() => { busy = false; render(); }); }
     else { const otp = $('#lo').value.replace(/\D/g, ''); busy = true; render();
       http('/api/auth/verify-otp', { phone: otpPhone, otp, admin: true }).then(() => { otpSent = false; V = { v: 'loading' }; return load(); }, e => toast(e.message)).finally(() => { busy = false; if (V.v === 'login') render(); }); }
   }
-  if (id === 'duf') { const fl = $('#dufile').files[0], sel = $('#duk'); if (!fl) return toast('File chuniye');
-    fileB64(fl).then(file => doAct('doc_upload', { c: cl(V.id).uid, k: sel.value, n: sel.options[sel.selectedIndex].text, e: $('#due').value, file }, 'Client ke profile me save ho ke lock ho gaya'), e => toast(e.message)); }
-  if (id === 'bf') { const a = num('#ba'); if (!a) return toast('Amount daalein'); const dx = $('#bdx').value.trim();
-    doAct('bill_add', { c: cl(V.id).uid, desc: $('#bd').value + (dx ? ': ' + dx : ''), tx: a, gst: $('#bg').checked }).then(r => r && toast(`Bill ${r.no} bana: ${rs(r.total)}. Client ke app me dikh raha hai.`)); }
-  if (id === 'rf') { const a = num('#ra'); if (!a) return toast('Amount daalein'); doAct('rcpt_add', { c: cl(V.id).uid, amt: a, mode: $('#rm').value, ref: $('#rref').value.trim() }).then(r => r && toast(`Receipt ${r.no}: ${rs(a)} entry ho gayi`)); }
-  if (id === 'tf') { const v = num('#tv'); if (!v) return toast('Value daalein');
-    doAct('tender_add', { title: $('#tt').value.trim(), dept: $('#tdp').value.trim(), dist: $('#tdi').value.trim(), val: v, days: num('#tdy') || 10, cat: $('#tcat').value, level: $('#tlv').value, state: $('#tst').value.trim(), cls: num('#tcls') || 5, sum: $('#tsum').value.trim() }, 'Tender publish ho gaya'); }
-  if (id === 'sf') { const m = $('#sm').value.replace(/\D/g, ''); if (!/^[6-9]\d{9}$/.test(m)) return toast('Sahi 10 digit mobile daalein'); doAct('staff_add', { n: $('#sn').value.trim(), m, r: $('#sr').value.trim() }, 'Staff add ho gaya. Wo is number se admin login kar sakte hain.'); }
-  if (id === 'setf') doAct('settings', { email: $('#se').value.trim(), wa: $('#sw').value.trim(), sla: num('#ssla') || 30, price: num('#sp') || 199, slabs: [0, 1, 2, 3].map(i => num('#sl' + i) || S.set.slabs[i]) }, 'Settings save ho gayi');
+  if (id === 'duf') { const fl = $('#dufile').files[0], sel = $('#duk'); if (!fl) return toast('Please choose a file.');
+    fileB64(fl).then(file => doAct('doc_upload', { c: cl(V.id).uid, k: sel.value, n: sel.options[sel.selectedIndex].text, e: $('#due').value, file }, 'Saved and locked in the client profile.'), e => toast(e.message)); }
+  if (id === 'bf') { const a = num('#ba'); if (!a) return toast('Please enter an amount.'); const dx = $('#bdx').value.trim();
+    doAct('bill_add', { c: cl(V.id).uid, desc: $('#bd').value + (dx ? ': ' + dx : ''), tx: a, gst: $('#bg').checked }).then(r => r && toast(`Invoice ${r.no} created for ${rs(r.total)}. It is now visible in the client app.`)); }
+  if (id === 'rf') { const a = num('#ra'); if (!a) return toast('Please enter an amount.'); doAct('rcpt_add', { c: cl(V.id).uid, amt: a, mode: $('#rm').value, ref: $('#rref').value.trim() }).then(r => r && toast(`Receipt ${r.no} recorded for ${rs(a)}.`)); }
+  if (id === 'tf') { const v = num('#tv'); if (!v) return toast('Please enter the tender value.');
+    doAct('tender_add', { title: $('#tt').value.trim(), dept: $('#tdp').value.trim(), dist: $('#tdi').value.trim(), val: v, days: num('#tdy') || 10, cat: $('#tcat').value, level: $('#tlv').value, state: $('#tst').value.trim(), cls: num('#tcls') || 5, sum: $('#tsum').value.trim() }, 'Tender added and published.'); }
+  if (id === 'sf') { const m = $('#sm').value.replace(/\D/g, ''); if (!/^[6-9]\d{9}$/.test(m)) return toast('Please enter a valid 10-digit mobile number.'); doAct('staff_add', { n: $('#sn').value.trim(), m, r: $('#sr').value.trim() }, 'Staff member added. They can now sign in to admin with this number.'); }
+  if (id === 'setf') doAct('settings', { email: $('#se').value.trim(), wa: $('#sw').value.trim(), sla: num('#ssla') || 30, price: num('#sp') || 199, slabs: [0, 1, 2, 3].map(i => num('#sl' + i) || S.set.slabs[i]) }, 'Settings saved.');
 });
 setInterval(() => { if (S.me && !ov && document.visibilityState === 'visible' && !['INPUT', 'TEXTAREA', 'SELECT'].includes((document.activeElement || {}).tagName)) load(); }, 30000);
 render(); load();
