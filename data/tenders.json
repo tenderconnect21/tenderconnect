@@ -1,1 +1,22 @@
-[]
+[
+  {
+    "source": "GeM",
+    "ref": "GEM/2026/B/8327993",
+    "title": "Potable Water Purification System (DE-Ionization based), 1 unit with installation",
+    "department": "Block Panchayat Kursakanta, Araria District Panchayats (Panchayati Raj Dept, Bihar)",
+    "level": "Local",
+    "state": "Bihar",
+    "district": "Araria",
+    "category": "Supply",
+    "value": 0,
+    "emd": 0,
+    "fee": 0,
+    "closes": "2026-12-11T14:00:00+05:30",
+    "min_class": 5,
+    "min_turnover": 0,
+    "summary": "Supply, installation and commissioning of 1 DE-ionization based potable water purification system at Panchayat Samiti Kursakanta, Araria, within 15 days. No EMD or ePBG. Bidder must upload experience, turnover and ATC certificates; no MSE/startup relaxation on experience or turnover. MSE purchase preference (L1+15%, up to 25% quantity) applies to OEMs only, not traders. Two-packet bid, no reverse auction.",
+    "corrigendum": "Original last date was 08-12-2026, 2:00 PM. Under GeM auto-extension (3 days, once) it may run till 11-12-2026, 2:00 PM. Please confirm on the GeM portal before bidding.",
+    "corr_ext_days": 3,
+    "url": "https://bidplus.gem.gov.in/showbidDocument/10228406"
+  }
+]
