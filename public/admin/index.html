@@ -110,10 +110,10 @@ const EN_RE = [
   [/^Document bheja: (.+)$/, (m, x) => 'Document submitted: ' + x],
   [/^Bahut baar try ho gaya\. (\d+) minute baad dobara try karein\.$/, (m, n) => `Too many attempts. Please try again after ${n} minutes.`],
   [/^Bahut baar galat OTP\. (\d+) minute baad try karein\.$/, (m, n) => `Too many incorrect attempts. Please try again after ${n} minutes.`],
-  [/^Naya contractor joined: (.+)$/, (m, x) => 'New contractor: ' + x], [/^Naya contractor: (.+)$/, (m, x) => 'New contractor: ' + x],
+  [/^Naya contractor joined: (.+)$/, (m, x) => 'New contractor: ' + EN(x)], [/^Naya contractor: (.+)$/, (m, x) => 'New contractor: ' + EN(x)],
   [/^Naya tender apply: (.+)$/, (m, x) => 'New tender application: ' + x], [/^Support sawaal #(.+)$/, (m, x) => 'Support query #' + x]
 ];
-const EN_PH = [[/7 din trial shuru/g, '7-day trial started'], [/naam abhi bhara nahi/g, 'name not provided yet'], [/Missing documents: Koi nahi/g, 'Missing documents: None'],
+const EN_PH = [[/Naya contractor/g, 'New sign-up'], [/7 din trial shuru/g, '7-day trial started'], [/naam abhi bhara nahi/g, 'name not provided yet'], [/Missing documents: Koi nahi/g, 'Missing documents: None'],
   [/Bank me check karke Hisab me receipt banayein\./g, 'Verify in the bank account and record the receipt under Accounts.'], [/ upload hua, verify & lock karein/g, ' uploaded – please verify and lock'],
   [/ ki post me interest dikhaya: /g, '\'s post – interest shown: '], [/ ne "/g, ' in "'], [/Tender-Connect Pro · 1 mahina/g, 'Tender-Connect Pro · 1 month'], [/Due payment \(Hisab\)/g, 'Due payment'],
   [/Last 3 saal ka ITR/g, 'ITR for the last 3 years'], [/Call time: (Abhi turant|Aaj shaam 5-7 baje|Kal subah 10-12 baje)/g, (m, x) => 'Preferred call time: ' + WHEN[x]]];
