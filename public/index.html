@@ -211,6 +211,8 @@ const CORR = { 2: [6, 'Last date 6 din badhayi gayi. Pre-bid meeting ke baad sco
 let T = [];
 const hid = s => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 99991; return h; };
 function buildT(list) {
+  // Naye state/district ka tender aaye to wo apne aap location list me jud jaata hai
+  for (const r of list) { if (!r.state || !r.dist) continue; const L = PLACES[r.state] || (PLACES[r.state] = []); if (!L.includes(r.dist)) L.push(r.dist); }
   T = list.map((r, i) => {
     const id = i + 1, sid = hid(r.uid), t = Object.assign({}, r, { id, docs: DOCS[r.cat] || DOCS.Civil });
     const base = { Civil: 11.3, Electrical: 8.7, Supply: 14.2 }[t.cat] || 10.4;
