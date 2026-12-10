@@ -27,7 +27,8 @@ console.log(`[migrate] ${statements.length} schema statements ok`)
 
 // ---- Owner (admin login) ----
 const OWNER = process.env.ADMIN_OWNER_MOBILE || '9189343521'
-await run(`insert into team_members (name, mobile, role, work) values ('Owner', $1, 'owner', 'Sab kuch') on conflict (mobile) do nothing`, [OWNER])
+await run(`insert into team_members (name, mobile, role, work) values ('Owner', $1, 'owner', 'All access') on conflict (mobile) do nothing`, [OWNER])
+await run(`update team_members set work = 'All access' where work = 'Sab kuch'`)
 
 // ---- Settings ----
 const SETTINGS = {
