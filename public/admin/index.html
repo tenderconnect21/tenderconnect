@@ -64,6 +64,21 @@ h2{font:700 17px/1.3 'Space Grotesk',sans-serif;margin:0}
 .tl{border-left:2px solid var(--line);margin-left:6px;padding-left:14px;display:flex;flex-direction:column;gap:10px}
 .tl div{position:relative;font-size:14px}.tl div::before{content:"";position:absolute;left:-20px;top:6px;width:10px;height:10px;border-radius:5px;background:var(--blue)}
 .note{font-size:12px;color:var(--mut)}
+.chatw{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);gap:14px;height:calc(100dvh - 120px);min-height:460px}
+.clist{display:flex;flex-direction:column;overflow:hidden;padding:0}.clist .hd2{padding:12px;border-bottom:1px solid var(--line)}.clist .rows{overflow-y:auto;flex:1}
+.cr{display:flex;gap:10px;align-items:center;padding:11px 12px;border:0;border-bottom:1px solid var(--line);background:none;width:100%;text-align:left}.cr:hover{background:var(--soft)}.cr.on{background:light-dark(#EEF2FF,#1E2A4D)}
+.av{width:38px;height:38px;border-radius:19px;background:var(--nav);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.cr .nm{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cr .ls{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ub{background:#16A34A;color:#fff;font-size:11px;font-weight:700;border-radius:10px;padding:1px 7px;margin-left:auto;flex:none}
+.thread{display:flex;flex-direction:column;overflow:hidden;padding:0}.thread .th{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:14px;background:var(--soft)}
+.b{max-width:78%;padding:8px 12px;border-radius:14px;font-size:14px;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere}
+.b.t{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:4px}.b.c{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.b.ai{align-self:flex-start;background:transparent;border:1px dashed var(--line);color:var(--mut);font-size:13px}.b.s{align-self:center;background:light-dark(#ECFDF5,#12302A);color:light-dark(#065F46,#86EFAC);font-size:12px;font-weight:600;max-width:90%;text-align:center}
+.b.req{border:2px solid var(--acc)}.b .lb{font-size:11px;font-weight:700;opacity:.8;margin-bottom:2px}.b .tm{font-size:10px;opacity:.65;text-align:right;margin-top:3px}
+.qt{border-left:3px solid var(--acc);background:rgba(249,115,22,.12);border-radius:6px;padding:4px 8px;margin-bottom:5px;font-size:12px}
+.cmp{border-top:1px solid var(--line);padding:10px 12px;display:flex;flex-direction:column;gap:8px}.cmp textarea{min-height:44px;max-height:140px;border-radius:10px;border:1px solid var(--line);padding:10px;font-size:15px;background:var(--card);color:var(--ink);resize:vertical;width:100%}
+@media(max-width:860px){.chatw{grid-template-columns:minmax(0,1fr);height:auto}.chatw.open .clist{display:none}.chatw:not(.open) .thread{display:none}.msgs{min-height:52dvh;max-height:60dvh}}
 @media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.side{position:sticky;top:0;height:auto;flex-direction:row;overflow-x:auto;padding:10px;z-index:10}.brand{padding:0 6px 0 0}.brand span{display:none}.nv{width:auto;flex:none;white-space:nowrap}}
 @media(max-width:600px){.tbl{font-size:13px}.hide-s{display:none}}
 </style>
@@ -110,6 +125,8 @@ const EN_RE = [
   [/^Document bheja: (.+)$/, (m, x) => 'Document submitted: ' + x],
   [/^Bahut baar try ho gaya\. (\d+) minute baad dobara try karein\.$/, (m, n) => `Too many attempts. Please try again after ${n} minutes.`],
   [/^Bahut baar galat OTP\. (\d+) minute baad try karein\.$/, (m, n) => `Too many incorrect attempts. Please try again after ${n} minutes.`],
+  [/^Sawaal #(\d+) team ko bhej diya\. Jawab isi chat me aayega\.$/, (m, n) => `Question #${n} escalated to the team.`],
+  [/^Ticket #(\d+) ban gaya\..*$/, (m, n) => `Ticket #${n} created.`],
   [/^Naya contractor joined: (.+)$/, (m, x) => 'New contractor: ' + EN(x)], [/^Naya contractor: (.+)$/, (m, x) => 'New contractor: ' + EN(x)],
   [/^Naya tender apply: (.+)$/, (m, x) => 'New tender application: ' + x], [/^Support sawaal #(.+)$/, (m, x) => 'Support query #' + x]
 ];
@@ -125,6 +142,7 @@ const empty = () => ({ me: null, clients: [], tenders: [], apps: [], docs: [], b
 let S = empty(), LOCAL = {};
 try { LOCAL = JSON.parse(localStorage.getItem('tc_admin_local')) || {}; } catch (e) {}
 const save = () => { try { localStorage.setItem('tc_admin_local', JSON.stringify({ seenAt: S.seenAt })); } catch (e) {} };
+let chatList = [], thread = null, replyRef = 0, chatBusy = false;
 let V = { v: 'loading' }, hist = [], ov = null, f = { st: 'all', staff: 'all', q: '' }, bellOpen = false, otpSent = false, otpPhone = '', busy = false, lastAlertAt = 0;
 
 async function http(url, body) {
@@ -138,7 +156,8 @@ const api = (type, payload = {}) => http('/api/admin/action', Object.assign({ ty
 const doAct = (type, payload, msg) => api(type, payload).then(r => { if (msg) toast(msg); return load().then(() => r); }, () => {});
 async function load() {
   let d;
-  try { d = await http('/api/admin/bootstrap'); } catch (e) { if (V.v === 'loading') { V = { v: 'login' }; render(); } return; }
+  let ch = null;
+  try { [d, ch] = await Promise.all([http('/api/admin/bootstrap'), http('/api/admin/chats').catch(() => null)]); } catch (e) { if (V.v === 'loading') { V = { v: 'login' }; render(); } return; }
   const cm = {}, tm = {};
   const clients = d.clients.map((c, i) => (cm[c.uid] = i + 1, Object.assign({}, c, { id: i + 1 }, c.name === 'Naya contractor' ? { name: 'New sign-up (name pending)' } : {})));
   const tenders = d.tenders.map((t, i) => (tm[t.uid] = i + 1, Object.assign({}, t, { id: i + 1 })));
@@ -152,6 +171,7 @@ async function load() {
     tix: d.tix.map(k => Object.assign({}, k, { c: cm[k.c] })).filter(k => k.c),
     leadSt: Object.fromEntries(clients.map(c => [c.id, c.lead])) });
   LOCAL.seenAt = S.seenAt;
+  if (ch) chatList = ch.list.map(r => Object.assign({}, r, { c: cm[r.c] })).filter(r => r.c);
   if (['loading', 'login'].includes(V.v)) V = { v: 'dash' };
   if (V.v === 'client' && !cl(V.id)) V = { v: 'clients' };
   if (V.v === 'app' && !S.apps.find(a => a.no === V.id)) V = { v: 'apps' };
@@ -173,10 +193,11 @@ const planB = c => c.plan === 'pro' ? `<span class="bdg b-ok">Pro · renew ${dt(
 const alerts = () => { const n = [];
   S.apps.filter(a => a.st === 0).forEach(a => n.push({ at: a.at, t: `New application: ${cl(a.c).name}`, s: tn(a.t).title, go: { v: 'app', id: a.no }, c: late(a) ? '#B91C1C' : '#F97316' }));
   S.docs.filter(d => d.st === 'pending').forEach(d => n.push({ at: d.at, t: `Document review: ${EN(d.n)}`, s: cl(d.c).name, go: { v: 'client', id: d.c, tab: 'docs' }, c: '#CA8A04' }));
-  S.tix.filter(k => !k.reply).forEach(k => n.push({ at: k.at, t: `Support query #${k.no}`, s: cl(k.c).name + ': ' + k.q, go: { v: 'support' }, c: '#1D4ED8' }));
+  S.tix.filter(k => !k.reply).forEach(k => n.push({ at: k.at, t: `Support query #${k.no}`, s: cl(k.c).name + ': ' + k.q, go: { v: 'chats', id: k.c }, c: '#1D4ED8' }));
+  chatList.filter(r => r.unread && !(r.ref && S.tix.some(k => k.no === r.ref && !k.reply))).forEach(r => n.push({ at: r.at, t: `New message: ${cl(r.c).name}`, s: r.x, go: { v: 'chats', id: r.c }, c: '#16A34A' }));
   return n.sort((a, b) => b.at - a.at); };
-const NAV = [['dash', 'Dashboard'], ['apps', 'Applications'], ['clients', 'Clients'], ['docs', 'Document review'], ['hisab', 'Accounts & Dues'], ['support', 'Support'], ['leads', 'Leads'], ['subs', 'Subscriptions'], ['tenders', 'Tenders'], ['team', 'Team'], ['settings', 'Settings']];
-const cnt = k => k === 'apps' ? S.apps.filter(a => a.st === 0).length : k === 'docs' ? S.docs.filter(d => d.st === 'pending').length : k === 'support' ? S.tix.filter(t => !t.reply).length : k === 'tenders' ? S.tenders.filter(t => t.st === 'review').length : 0;
+const NAV = [['dash', 'Dashboard'], ['chats', 'Ask / Chats'], ['apps', 'Applications'], ['clients', 'Clients'], ['docs', 'Document review'], ['hisab', 'Accounts & Dues'], ['support', 'Support'], ['leads', 'Leads'], ['subs', 'Subscriptions'], ['tenders', 'Tenders'], ['team', 'Team'], ['settings', 'Settings']];
+const cnt = k => k === 'chats' ? chatList.reduce((x, r) => x + r.unread, 0) : k === 'apps' ? S.apps.filter(a => a.st === 0).length : k === 'docs' ? S.docs.filter(d => d.st === 'pending').length : k === 'support' ? S.tix.filter(t => !t.reply).length : k === 'tenders' ? S.tenders.filter(t => t.st === 'review').length : 0;
 
 function go(v) { hist.push(V); V = v; bellOpen = false; render(); window.scrollTo(0, 0); }
 function toast(m) { const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
@@ -212,6 +233,34 @@ dash() {
    <div class="col"><div class="card"><h2 style="margin-bottom:10px">Application pipeline</h2>${pipe.map(([s, n]) => `<div style="margin-bottom:8px"><div class="row sp sub"><span>${s}</span><b style="color:var(--ink)">${n}</b></div><div class="bar"><i style="width:${n / mx * 100}%"></i></div></div>`).join('')}</div>
     <div class="card"><h2 style="margin-bottom:6px">Bid deadlines (active applications)</h2>${dl.map(({ a, t }) => `<div class="q" style="cursor:pointer;padding:8px 0" data-a="goto" data-g='${esc(JSON.stringify({ v: 'app', id: a.no }))}'><span class="bdg ${t.days <= 3 ? 'b-hot' : 'b-new'}">${t.days}d</span><div><b style="font-size:14px">${esc(cl(a.c).name)}</b><div class="sub">${esc(t.title)} · ${esc(a.staff || 'unassigned')}</div></div></div>`).join('') || '<div class="sub">None</div>'}</div></div></div>`;
 },
+chats() {
+  const q = f.q.toLowerCase(), c = V.id ? cl(V.id) : null;
+  const rows = S.clients.map(x => ({ x, r: chatList.find(r => r.c === x.id) })).filter(({ x }) => !q || (x.name + x.owner + x.mobile + x.dist).toLowerCase().includes(q))
+    .sort((a, b) => (b.r ? b.r.at : 0) - (a.r ? a.r.at : 0) || a.x.name.localeCompare(b.x.name));
+  const ini = n => esc((n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase());
+  const last = r => !r ? '<span class="note">No messages yet</span>' : esc((r.f === 'team' ? 'You: ' : r.f === 'ai' ? 'AI: ' : '') + EN(r.x));
+  const list = `<div class="card clist"><div class="hd2"><input class="srch" id="fq" style="width:100%" aria-label="Search clients" placeholder="Search name or mobile" value="${esc(f.q)}"></div><div class="rows">${rows.map(({ x, r }) =>
+    `<button class="cr ${c && c.id === x.id ? 'on' : ''}" data-a="copen" data-id="${x.id}"><span class="av">${ini(x.name)}</span><span style="flex:1;min-width:0"><span class="row sp"><span class="nm">${esc(x.name)}</span><span class="note" style="flex:none">${r ? ago(r.at) : ''}</span></span><span class="row"><span class="ls" style="flex:1">${last(r)}</span>${r && r.unread ? `<span class="ub">${r.unread}</span>` : ''}</span></span></button>`).join('') || '<div class="sub" style="padding:14px">No clients found</div>'}</div></div>`;
+  let th = '<div class="card thread"><div class="msgs" style="align-items:center;justify-content:center"><div class="sub">Select a client to view the conversation.</div></div></div>';
+  if (c) {
+    const ok = thread && thread.c === c.uid, M = ok ? thread.msgs : [], tk = no => ok && thread.tix.find(k => k.no === no);
+    const lbl = k => (k.kind === 'svc' ? 'Service request #' : 'Question #') + k.no;
+    const tm = m => `<div class="tm">${new Date(m.at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: 'numeric', minute: '2-digit' })}</div>`;
+    const bub = m => { const k = m.ref && tk(m.ref);
+      if (m.f === 'sys') return `<div class="b s">${esc(EN(m.x))}</div>`;
+      if (m.f === 'ai') return `<div class="b ai"><div class="lb">AI Assistant (auto-reply)</div>${esc(m.x)}${tm(m)}</div>`;
+      if (m.f === 'team') return `<div class="b t"><div class="lb">${esc(m.n || 'Team')}</div>${k ? `<div class="qt">Reply to ${lbl(k)}: ${esc(k.q.length > 80 ? k.q.slice(0, 80) + '…' : k.q)}</div>` : ''}${esc(m.x)}${tm(m)}</div>`;
+      return `<div class="b c ${k ? 'req' : ''}">${k ? `<div class="lb" style="color:#C2410C">${lbl(k)}${k.reply ? ' · replied' : ''}</div>` : (m.to ? '' : '<div class="lb">To AI Assistant</div>')}${esc(m.x)}${k ? `<div style="margin-top:6px"><button class="btn g sm" data-a="cref" data-id="${k.no}">Reply to this request</button></div>` : ''}${tm(m)}</div>`; };
+    const open = ok ? thread.tix.filter(k => !k.reply) : [], rk = replyRef && tk(replyRef);
+    th = `<div class="card thread"><div class="th"><button class="btn g sm" data-a="cback" aria-label="Back to list">←</button><span class="av">${ini(c.name)}</span><div style="flex:1;min-width:0"><b>${esc(c.name)}</b><div class="sub">${esc(c.owner)} · +91 ${esc(c.mobile)} · ${planB(c)}</div></div>
+      <button class="btn g sm" data-a="goto" data-g='${esc(JSON.stringify({ v: 'client', id: c.id }))}'>Profile</button><a class="btn wa sm" href="https://wa.me/91${esc(c.mobile)}" target="_blank" rel="noopener">WhatsApp</a></div>
+      ${open.length ? `<div class="row wr" style="padding:8px 14px;border-bottom:1px solid var(--line);gap:6px"><span class="sub">Open requests:</span>${open.map(k => `<button class="bdg b-new" style="border:0;cursor:pointer" data-a="cref" data-id="${k.no}">#${k.no} · ${esc(k.q.slice(0, 40))}${k.q.length > 40 ? '…' : ''}</button>`).join('')}</div>` : ''}
+      <div class="msgs" id="msgs">${ok ? (M.map(bub).join('') || '<div class="sub" style="align-self:center">No messages yet. Start the conversation below.</div>') : '<div class="sub" style="align-self:center">Loading…</div>'}</div>
+      <form class="cmp" id="chf">${rk ? `<div class="qt row sp"><span>Replying to ${lbl(rk)}: ${esc(rk.q.slice(0, 70))}${rk.q.length > 70 ? '…' : ''}</span><button type="button" class="btn g sm" style="min-height:26px" data-a="crefx" aria-label="Cancel reply">✕</button></div>` : ''}
+       <div class="row" style="align-items:flex-end"><textarea id="chx" rows="1" placeholder="Type a message… (Enter to send, Shift+Enter for a new line)" aria-label="Message"></textarea><button class="btn" type="submit" ${chatBusy ? 'disabled' : ''}>Send</button></div></form></div>`;
+  }
+  return top('Ask / Chats') + `<div class="chatw ${c ? 'open' : ''}">${list}${th}</div>`;
+},
 apps() {
   let L = S.apps.slice().reverse().filter(a => (f.st === 'all' || (f.st === 'late' ? late(a) : a.st === +f.st)) && (f.staff === 'all' || a.staff === f.staff) && (!f.q || (cl(a.c).name + tn(a.t).title + a.no).toLowerCase().includes(f.q.toLowerCase())));
   return top('Applications') + `<div class="card row wr" style="gap:10px"><input class="srch" id="fq" aria-label="Search applications" placeholder="Contractor, tender or APP no." value="${esc(f.q)}">
@@ -224,7 +273,7 @@ app() {
   return top('APP-' + a.no, back()) + `<div class="grid g2"><div class="col">
    <div class="card"><div class="row sp wr">${stBdg(a)}<span class="sub">Preferred call time: ${esc(EN(a.when))}</span></div>
     <h2 style="margin-top:10px"><button class="btn g sm" style="float:right" data-a="goto" data-g='${esc(JSON.stringify({ v: 'client', id: c.id }))}'>View profile</button>${esc(c.name)}</h2><div class="sub">${esc(c.owner)} · +91 ${esc(c.mobile)} · ${esc(c.dist)} · Class-${ROM[c.cls]} · ${planB(c)}</div>
-    <div class="row wr" style="margin-top:12px"><a class="btn wa sm" href="https://wa.me/91${esc(c.mobile)}?text=${msg}" target="_blank" rel="noopener">WhatsApp</a><span class="btn g sm">Call +91 ${esc(c.mobile)}</span></div></div>
+    <div class="row wr" style="margin-top:12px"><a class="btn wa sm" href="https://wa.me/91${esc(c.mobile)}?text=${msg}" target="_blank" rel="noopener">WhatsApp</a><span class="btn g sm">Call +91 ${esc(c.mobile)}</span><button class="btn sm" data-a="chat" data-id="${c.id}">Chat in app</button></div></div>
    <div class="card"><h2>${esc(t.title)}</h2><div class="sub">${esc(t.dept)} · ${esc(t.dist)}</div>
     <div class="grid g4" style="margin-top:10px">${[['Value', rs(t.val)], ['EMD', rs(t.emd)], ['Closing date', dt(t.days) + ' (' + t.days + (t.days === 1 ? ' day)' : ' days)')], ['Filing fee', rs(a.fee) + (a.paid ? ' · Paid' : ' · Pending')]].map(([k, v]) => `<div><div class="note">${k}</div><b>${v}</b></div>`).join('')}</div>
     <div style="margin-top:10px;font-size:14px;font-weight:600;color:${a.miss.length ? '#B45309' : '#047857'}">${a.miss.length ? 'Missing documents: ' + a.miss.map(x => esc(EN(x))).join(', ') : 'All required documents are verified and locked'}</div></div>
@@ -265,7 +314,7 @@ client() {
   if (tab === 'info') body = `<div class="card"><div class="grid g4">${[['Owner', c.owner], ['Mobile', '+91 ' + c.mobile], ['District', c.dist], ['Registration', 'Class-' + ROM[c.cls]], ['Turnover', rs(c.to)], ['Joined', ago(c.joined)]].map(([k, v]) => `<div><div class="note">${k}</div><b>${esc(v)}</b></div>`).join('')}</div>
     <div class="row wr" style="margin-top:14px"><button class="btn gr sm" data-a="pro1" data-id="${c.id}">Activate Pro (1 month)</button><span class="sub">Use only after the UPI payment has been verified</span></div>
     <label class="fld" style="margin-top:14px">Internal note (visible to the team only)<textarea id="cnote" data-cid="${c.id}" placeholder="E.g. Interested in road works; needs a JV partner for larger tenders">${esc(c.note || '')}</textarea></label></div>`;
-  return top(esc(c.name), back()) + `<div class="card row wr sp"><div><b>${esc(c.owner)}</b> · +91 ${esc(c.mobile)} · ${esc(c.dist)} · Class-${ROM[c.cls]}</div><div class="row wr">${planB(c)}${d > 0 ? `<span class="bdg b-hot">${rs(d)} outstanding</span>` : ''}</div></div>
+  return top(esc(c.name), back()) + `<div class="card row wr sp"><div><b>${esc(c.owner)}</b> · +91 ${esc(c.mobile)} · ${esc(c.dist)} · Class-${ROM[c.cls]}</div><div class="row wr">${planB(c)}${d > 0 ? `<span class="bdg b-hot">${rs(d)} outstanding</span>` : ''}<button class="btn sm" data-a="chat" data-id="${c.id}">Chat</button></div></div>
    <div class="tabs" role="tablist">${T.map(([k, l]) => `<button class="tab ${tab === k ? 'on' : ''}" role="tab" aria-selected="${tab === k}" data-a="ctab" data-k="${k}">${l}</button>`).join('')}</div>${body}`;
 },
 docs() {
@@ -282,7 +331,7 @@ hisab() {
 },
 support() {
   return top('Support') + S.tix.slice().reverse().map(k => { const c = cl(k.c); return `<div class="card col"><div class="row sp wr"><b>#${k.no} · ${esc(c.name)}</b><div class="row">${c.plan === 'free' ? '<span class="bdg b-pur">Free user (lead)</span>' : planB(c)}<span class="bdg ${k.reply ? 'b-ok' : 'b-new'}">${k.reply ? 'Replied' : 'Open · ' + ago(k.at)}</span></div></div>
-   <div style="font-size:15px">"${esc(k.q)}"</div>${k.reply ? `<div class="sub" style="background:var(--soft);padding:10px;border-radius:10px">Reply: ${esc(k.reply)}</div>` : `<label class="fld">Your reply<textarea id="tr${k.no}" placeholder="Reply to the contractor. For free users, you may also mention the Pro plan."></textarea></label><button class="btn sm" style="align-self:flex-start" data-a="treply" data-id="${k.no}">Send reply</button>`}</div>`; }).join('') || '<div class="card sub">No support queries yet.</div>';
+   <div class="row sp wr"><div style="font-size:15px;flex:1">"${esc(k.q)}"</div><button class="btn g sm" data-a="chat" data-id="${k.c}">Open chat</button></div>${k.reply ? `<div class="sub" style="background:var(--soft);padding:10px;border-radius:10px">Reply: ${esc(k.reply)}</div>` : `<label class="fld">Your reply<textarea id="tr${k.no}" placeholder="Reply to the contractor. For free users, you may also mention the Pro plan."></textarea></label><button class="btn sm" style="align-self:flex-start" data-a="treply" data-id="${k.no}">Send reply</button>`}</div>`; }).join('') || '<div class="card sub">No support queries yet.</div>';
 },
 leads() {
   const L = S.clients.filter(c => c.plan !== 'pro').sort((a, b) => (a.plan === 'trial' ? a.days : 99) - (b.plan === 'trial' ? b.days : 99));
@@ -341,13 +390,36 @@ function render() {
     NAV.map(([k, l]) => { const n = cnt(k), on = V.v === k || (k === 'apps' && V.v === 'app') || (k === 'clients' && V.v === 'client'); return `<button class="nv ${on ? 'on' : ''}" data-a="nav" data-k="${k}" ${on ? 'aria-current="page"' : ''}>${l}${n ? `<span class="c">${n}</span>` : ''}</button>`; }).join('');
   $('#main').innerHTML = VIEWS[V.v]() + (S.me ? `<div class="note">Tenders with source "Sample" are for testing only. Signed in as ${esc(S.me.name)} (${esc(S.me.role)})</div>` : '');
   $('#layer').innerHTML = overlay();
+  if (V.v === 'chats' && V.id) { const c = cl(V.id); if (c && (!thread || thread.c !== c.uid) && !fetchingChat) fetchChat(); }
+  const ms = $('#msgs'); if (ms && stickBottom) ms.scrollTop = ms.scrollHeight;
 }
+let fetchingChat = false, stickBottom = true;
+function rerender() {
+  const x = $('#chx'), v = x ? x.value : '', foc = document.activeElement, fid = foc && foc.id, sel = foc && foc.selectionStart;
+  const ms = $('#msgs'); stickBottom = !ms || ms.scrollHeight - ms.scrollTop - ms.clientHeight < 60;
+  const keep = ms ? ms.scrollTop : 0; render();
+  const y = $('#chx'); if (y) y.value = v;
+  if (fid) { const n = document.getElementById(fid); if (n) { n.focus(); try { n.setSelectionRange(sel, sel); } catch (e) {} } }
+  const m2 = $('#msgs'); if (m2 && !stickBottom) m2.scrollTop = keep; stickBottom = true;
+}
+function fetchChat() {
+  const c = V.v === 'chats' && V.id ? cl(V.id) : null;
+  fetchingChat = true;
+  return http('/api/admin/chats' + (c ? '?c=' + c.uid : '')).then(d => {
+    const cm = Object.fromEntries(S.clients.map(x => [x.uid, x.id]));
+    chatList = d.list.map(r => Object.assign({}, r, { c: cm[r.c] })).filter(r => r.c);
+    const old = thread; thread = d.thread || null;
+    if (V.v === 'chats' && (!old || !thread || old.c !== thread.c || old.msgs.length !== thread.msgs.length || JSON.stringify(old.tix) !== JSON.stringify(thread.tix))) rerender();
+    else if (V.v !== 'chats') render();
+  }).catch(() => {}).finally(() => { fetchingChat = false; });
+}
+setInterval(() => { if (S.me && V.v === 'chats' && document.visibilityState === 'visible' && !ov) fetchChat(); }, 5000);
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-a]'); if (!b) { if (bellOpen) { bellOpen = false; render(); } return; }
   const a = b.dataset.a, id = +b.dataset.id, k = b.dataset.k;
   if (a === 'close') { if (ev.target !== b) return; ov = null; render(); return; }
   const C = () => cl(id), D = () => S.docs.find(x => x.id === id);
-  if (a === 'nav') { hist = []; V = { v: k }; f = { st: 'all', staff: 'all', q: '' }; bellOpen = false; render(); window.scrollTo(0, 0); }
+  if (a === 'nav') { hist = []; V = { v: k }; replyRef = 0; f = { st: 'all', staff: 'all', q: '' }; bellOpen = false; render(); window.scrollTo(0, 0); }
   else if (a === 'goto') { ov = null; go(JSON.parse(b.dataset.g)); }
   else if (a === 'back') { V = hist.pop() || { v: 'dash' }; render(); }
   else if (a === 'bell') { bellOpen = !bellOpen; if (!bellOpen) { S.seenAt = Date.now(); LOCAL.seenAt = S.seenAt; save(); } render(); }
@@ -367,6 +439,11 @@ document.addEventListener('click', ev => {
   else if (a === 'treply') { const v = $('#tr' + id).value.trim(); if (!v) return toast('Please enter a reply first.'); doAct('ticket_reply', { no: id, x: v }, 'Reply sent to the contractor\'s chat.'); }
   else if (a === 'tpub') doAct('tender_publish', { uid: S.tenders.find(t => t.id === id).uid }, 'Tender published.');
   else if (a === 'otpback') { otpSent = false; render(); }
+  else if (a === 'copen') { if (V.v === 'chats' && V.id === id) return; V = { v: 'chats', id }; replyRef = 0; thread = null; stickBottom = true; render(); }
+  else if (a === 'cback') { V = { v: 'chats' }; replyRef = 0; render(); }
+  else if (a === 'cref') { replyRef = id; rerender(); const x = $('#chx'); if (x) x.focus(); }
+  else if (a === 'crefx') { replyRef = 0; rerender(); }
+  else if (a === 'chat') { go({ v: 'chats', id }); }
   else if (a === 'logout') http('/api/auth/logout', { admin: true }).catch(() => {}).finally(() => { S = empty(); otpSent = false; V = { v: 'login' }; render(); });
 });
 document.addEventListener('change', ev => { const el = ev.target;
@@ -377,6 +454,14 @@ document.addEventListener('change', ev => { const el = ev.target;
   if (el.id === 'cnote') doAct('client_note', { c: cl(+el.dataset.cid).uid, x: el.value }, 'Note saved.');
 });
 document.addEventListener('input', ev => { if (ev.target.id === 'fq') { f.q = ev.target.value; const p = ev.target.selectionStart; render(); const n = $('#fq'); n.focus(); n.setSelectionRange(p, p); } });
+function sendChat() {
+  const x = $('#chx'), v = x ? x.value.trim() : '', c = cl(V.id); if (!v || !c || chatBusy) return;
+  const ref = replyRef; chatBusy = true; x.value = '';
+  if (thread && thread.c === c.uid) thread.msgs.push({ f: 'team', x: v, ref, n: S.me.name, at: Date.now() });
+  replyRef = 0; stickBottom = true; rerender();
+  api('chat_send', { c: c.uid, x: v, ref }).then(() => { thread = null; return fetchChat(); }, () => { const y = $('#chx'); if (y && !y.value) y.value = v; }).finally(() => { chatBusy = false; rerender(); });
+}
+document.addEventListener('keydown', ev => { if (ev.target.id === 'chx' && ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); sendChat(); } });
 document.addEventListener('submit', ev => { ev.preventDefault(); const id = ev.target.id, num = s => parseInt(($(s).value || '').replace(/\D/g, '')) || 0;
   if (id === 'lf') {
     if (busy) return;
@@ -385,6 +470,7 @@ document.addEventListener('submit', ev => { ev.preventDefault(); const id = ev.t
     else { const otp = $('#lo').value.replace(/\D/g, ''); busy = true; render();
       http('/api/auth/verify-otp', { phone: otpPhone, otp, admin: true }).then(() => { otpSent = false; V = { v: 'loading' }; return load(); }, e => toast(e.message)).finally(() => { busy = false; if (V.v === 'login') render(); }); }
   }
+  if (id === 'chf') sendChat();
   if (id === 'duf') { const fl = $('#dufile').files[0], sel = $('#duk'); if (!fl) return toast('Please choose a file.');
     fileB64(fl).then(file => doAct('doc_upload', { c: cl(V.id).uid, k: sel.value, n: sel.options[sel.selectedIndex].text, e: $('#due').value, file }, 'Saved and locked in the client profile.'), e => toast(e.message)); }
   if (id === 'bf') { const a = num('#ba'); if (!a) return toast('Please enter an amount.'); const dx = $('#bdx').value.trim();

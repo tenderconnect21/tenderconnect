@@ -60,17 +60,24 @@ export async function POST(req) {
     }
     case 'chat': {
       const msgs = (Array.isArray(b.msgs) ? b.msgs : []).slice(0, 4)
-      for (const m of msgs) if (['me', 'ai', 'sys'].includes(m.f)) await sql`insert into chat_messages (contractor_id, sender, body, escalate) values (${uid}, ${m.f}, ${clean(m.x, 2000)}, ${!!m.esc})`
+      for (const m of msgs) {
+        if (!['me', 'ai', 'sys'].includes(m.f)) continue
+        const team = m.f === 'me' && !!m.team
+        await sql`insert into chat_messages (contractor_id, sender, body, escalate, to_team, team_seen) values (${uid}, ${m.f}, ${clean(m.x, 2000)}, ${!!m.esc}, ${team}, ${!team})`
+      }
       return ok()
     }
     case 'chat_clear':
-      await sql`delete from chat_messages where contractor_id = ${uid}`
+      // Sirf AI wali baat-cheet hatti hai; team ke saath ki chat aur requests bani rehti hain
+      await sql`delete from chat_messages where contractor_id = ${uid} and not to_team and ticket_no is null and sender <> 'team'`
       return ok()
     case 'ticket': {
       const q = clean(b.q, 1000); if (!q) return jsonError('Sawaal likhein')
       const t = isUuid(b.t) ? b.t : null, kind = b.kind === 'svc' ? 'svc' : 'q'
       const [k] = await sql`insert into tickets (contractor_id, tender_id, kind, question) values (${uid}, ${t}, ${kind}, ${q}) returning ticket_no`
-      if (b.toChat !== false) await sql`insert into chat_messages (contractor_id, sender, body) values (${uid}, 'sys', ${`Ticket #${k.ticket_no} ban gaya. Team ka jawab isi chat me aayega, aapko notification bhi milega.`})`
+      // Request chat me card ki tarah jaati hai, taaki team ka jawab usi request se juda dikhe
+      if (kind === 'svc' || b.card) await sql`insert into chat_messages (contractor_id, sender, body, ticket_no, to_team, team_seen) values (${uid}, 'me', ${q}, ${k.ticket_no}, true, false)`
+      else await sql`insert into chat_messages (contractor_id, sender, body, ticket_no, to_team, team_seen) values (${uid}, 'sys', ${`Sawaal #${k.ticket_no} team ko bhej diya. Jawab isi chat me aayega.`}, ${k.ticket_no}, true, false)`
       await adminAlert(`${kind === 'svc' ? 'Service request' : 'Support query'} #${k.ticket_no}: ${c.firm_name}`, `+91 ${c.mobile} · ${q}`)
       return ok({ no: k.ticket_no })
     }

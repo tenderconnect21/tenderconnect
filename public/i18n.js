@@ -630,5 +630,18 @@ window.TC_I18N = [
   ['Shuru karein', 'Get started', 'शुरू करें'],
   ['Ye naam aapke bills aur tender application me aayega. Baad me Profile me badal sakte hain.', 'This name will appear on your bills and tender applications. You can change it later in Profile.', 'यह नाम आपके बिल और टेंडर आवेदन में आएगा। बाद में प्रोफ़ाइल में बदल सकते हैं।'],
   ['Apna naam aur firm ka naam dono daalein.', 'Please enter both your name and your firm name.', 'अपना नाम और फ़र्म का नाम दोनों डालें।'],
-  ['Welcome! 7 din ka free trial shuru', 'Welcome! Your 7-day free trial has started', 'स्वागत है! आपका 7 दिन का फ्री ट्रायल शुरू']
+  ['Welcome! 7 din ka free trial shuru', 'Welcome! Your 7-day free trial has started', 'स्वागत है! आपका 7 दिन का फ्री ट्रायल शुरू'],
+  ['Team se chat', 'Chat with team', 'टीम से चैट'],
+  ['AI chat saaf karein', 'Clear AI chat', 'AI चैट साफ़ करें'],
+  ['Tender-Connect Team', 'Tender-Connect Team', 'Tender-Connect टीम'],
+  ['Service request #{}', 'Service request #{}', 'सेवा अनुरोध #{}'],
+  ['Sawaal #{}', 'Question #{}', 'सवाल #{}'],
+  ['Jawab: Service request #{}', 'Reply to service request #{}', 'सेवा अनुरोध #{} का जवाब'],
+  ['Jawab: Sawaal #{}', 'Reply to question #{}', 'सवाल #{} का जवाब'],
+  ['Hamari team se seedhe baat karein, WhatsApp ki tarah. Service request ka jawab bhi yahin aayega.', 'Chat directly with our team, just like WhatsApp. Replies to your service requests will also appear here.', 'हमारी टीम से सीधे बात करें, WhatsApp की तरह। सेवा अनुरोध का जवाब भी यहीं आएगा।'],
+  ['Team ko message likhein…', 'Type a message to the team…', 'टीम को संदेश लिखें…'],
+  ['Request #{} team ko bhej di. Jawab Ask me aayega.', 'Request #{} sent to our team. The reply will appear in Ask.', 'अनुरोध #{} टीम को भेज दिया। जवाब Ask में आएगा।'],
+  ['Sawaal #{} team ko bhej diya', 'Question #{} sent to our team', 'सवाल #{} टीम को भेज दिया'],
+  ['Sawaal #{} team ko bhej diya. Jawab isi chat me aayega.', 'Question #{} sent to our team. The reply will appear in this chat.', 'सवाल #{} टीम को भेज दिया। जवाब इसी चैट में आएगा।'],
+  ['Team ka naya message aaya hai', 'New message from the team', 'टीम का नया संदेश आया है']
 ];

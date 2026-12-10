@@ -227,3 +227,11 @@ create table if not exists settings (
   key   text primary key,
   value jsonb not null
 );
+
+-- WhatsApp-style chat between contractor and team (Ask)
+alter table chat_messages add column if not exists ticket_no integer;
+alter table chat_messages add column if not exists staff text;
+alter table chat_messages add column if not exists to_team boolean not null default false;
+alter table chat_messages add column if not exists team_seen boolean not null default true;
+alter table chat_messages add column if not exists client_seen boolean not null default true;
+create index if not exists chat_messages_contractor_idx on chat_messages (contractor_id, id);

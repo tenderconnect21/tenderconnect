@@ -106,7 +106,23 @@ export async function POST(req) {
     case 'ticket_reply': {
       const x = clean(b.x, 2000); if (!x) return jsonError('Please enter a reply.')
       const [k] = await sql`update tickets set reply = ${x}, replied_at = now() where ticket_no = ${parseInt(b.no) || 0} returning contractor_id`
-      if (k) await sql`insert into chat_messages (contractor_id, sender, body) values (${k.contractor_id}, 'team', ${x})`
+      if (k) {
+        await sql`insert into chat_messages (contractor_id, sender, body, ticket_no, staff, client_seen) values (${k.contractor_id}, 'team', ${x}, ${parseInt(b.no) || null}, ${me.name === 'Owner' ? null : me.name}, false)`
+        await sql`update chat_messages set team_seen = true where contractor_id = ${k.contractor_id} and not team_seen`
+      }
+      return ok()
+    }
+    case 'chat_send': {
+      if (!isUuid(b.c)) return jsonError('Please select a client.')
+      const x = clean(b.x, 2000); if (!x) return jsonError('Please enter a message.')
+      const ref = parseInt(b.ref) || null
+      if (ref) {
+        const [k] = await sql`select ticket_no from tickets where ticket_no = ${ref} and contractor_id = ${b.c}`
+        if (!k) return jsonError('Request not found for this client.')
+        await sql`update tickets set reply = coalesce(reply, ${x}), replied_at = coalesce(replied_at, now()) where ticket_no = ${ref}`
+      }
+      await sql`insert into chat_messages (contractor_id, sender, body, ticket_no, staff, client_seen) values (${b.c}, 'team', ${x}, ${ref}, ${me.name === 'Owner' ? null : me.name}, false)`
+      await sql`update chat_messages set team_seen = true where contractor_id = ${b.c} and not team_seen`
       return ok()
     }
     case 'tender_publish':

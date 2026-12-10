@@ -66,6 +66,12 @@ h1{font-size:21px}h2{font-size:16px}
 .nav{height:66px;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));flex:none}
 .nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:#64748B}
 .nav button.on{color:var(--blue)}
+.nav button{position:relative}.nav .nb{position:absolute;top:6px;left:calc(50% + 6px);background:#DC2626;color:#fff;font-size:10px;font-weight:700;border-radius:9px;padding:1px 6px;line-height:1.4}
+.seg{display:flex;background:rgba(255,255,255,.12);border-radius:12px;padding:3px;gap:3px;margin-top:10px}.seg button{flex:1;height:34px;border:0;border-radius:9px;background:none;color:#C7D2FE;font-weight:700;font-size:13px}.seg button.on{background:#fff;color:#13235B}
+.quote{border-left:3px solid #F97316;background:rgba(249,115,22,.08);border-radius:6px;padding:5px 8px;margin-bottom:6px;font-size:12px;color:#7C2D12}
+.me .quote{border-color:#BFDBFE;background:rgba(255,255,255,.15);color:#E0E7FF}
+.req{border:2px solid #F97316}
+.mt{font-size:10px;opacity:.7;margin-top:4px;text-align:right}
 .btn{min-height:48px;border-radius:14px;border:0;background:var(--blue);color:#fff;font-weight:700;font-size:15px;padding:0 16px;width:100%;display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
 .btn.o{background:var(--acc);color:var(--nav)}.btn.ghost{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}.btn.sm{min-height:40px;font-size:13px;border-radius:12px}.btn.wa{background:#15803D}
 .foot{background:#fff;border-top:1px solid var(--line);padding:10px 16px 12px;display:flex;gap:8px;flex:none}
@@ -235,7 +241,9 @@ const MULT = { Patna: 1, Gaya: .97, Nalanda: .98, Muzaffarpur: 1.02, Ranchi: 1.0
 
 const fresh = () => ({ user: null, plan: 'free', on: { Central: false }, saved: [], chat: [], tickets: [], trialLeft: 0, sub: null, alerts: { push: true, wa: true, digest: true }, seenN: 0, track: {}, boq: {},
   mdist: 'Patna', interest: [], apps: [], vault: [], bills: [], rcpts: [], remindAt: 0, team: [], posts: [], settings: { firm: { name: 'LEXCURE', upi: '' }, price: 199, slabs: [1499, 2899, 4999, 8499] } });
-let S = fresh(), LOCAL = {};
+let S = fresh(), LOCAL = {}, chatMode = 'ai';
+try { chatMode = localStorage.getItem('tc_chatmode') === 'team' ? 'team' : 'ai'; } catch (e) {}
+const setMode = m => { chatMode = m; try { localStorage.setItem('tc_chatmode', m); } catch (e) {} };
 try { LOCAL = JSON.parse(localStorage.getItem('tc_local')) || {}; } catch (e) {}
 const save = () => { try { localStorage.setItem('tc_local', JSON.stringify({ seenN: S.seenN, mdist: S.mdist })); } catch (e) {} };
 let R = { s: 'loading', id: null }, hist = [], cat = 'All', q = '', sheet = null, sArg = null, ctx = null, otpSent = false, otpAt = 0, otpPhone = '', busy = false, boqTimer = null;
@@ -262,7 +270,7 @@ async function load() {
   buildT(d.tenders);
   Object.assign(S, {
     user: d.user, plan: d.plan, trialLeft: d.plan === 'trial' ? d.planDays : 0, sub: d.sub, on: Object.assign({ Central: false }, d.on), alerts: d.alerts, remindAt: d.remindAt,
-    saved: d.saved.map(tI).filter(Boolean), chat: d.chat, vault: d.vault, bills: d.bills, rcpts: d.rcpts, team: d.team, settings: d.settings,
+    saved: d.saved.map(tI).filter(Boolean), chat: d.chat, chatUnread: R.s === 'ask' ? 0 : (d.chatUnread || 0), vault: d.vault, bills: d.bills, rcpts: d.rcpts, team: d.team, settings: d.settings,
     tickets: d.tickets.map(k => Object.assign({}, k, { t: k.t ? tI(k.t) : null })),
     apps: d.apps.map(a => Object.assign({}, a, { t: tI(a.t) })).filter(a => a.t),
     posts: d.posts.map(p => Object.assign({}, p, { t: p.t ? tI(p.t) : null })),
@@ -357,7 +365,7 @@ function listHTML() {
   f.forEach(t => { const m = isOn(t); if (m !== mode) { h += `<div class="sec">${m ? 'Aapke ON locations ke tender' : 'Baaki tenders'}</div>`; mode = m; } h += card(t); });
   return h;
 }
-const navBar = a => `<nav class="nav">${[['home','Home','home'],['saved','Saved','save'],['ask','Ask','chat'],['tools','Tools','grid'],['profile','Profile','user']].map(([s,l,i]) => `<button class="${a === s ? 'on' : ''}" data-a="tab" data-s="${s}">${I(i, 22)}${l}</button>`).join('')}</nav>`;
+const navBar = a => `<nav class="nav">${[['home','Home','home'],['saved','Saved','save'],['ask','Ask','chat'],['tools','Tools','grid'],['profile','Profile','user']].map(([s,l,i]) => `<button class="${a === s ? 'on' : ''}" data-a="tab" data-s="${s}">${I(i, 22)}${l}${s === 'ask' && S.chatUnread && a !== 'ask' ? `<span class="nb">${S.chatUnread}</span>` : ''}</button>`).join('')}</nav>`;
 function strip() {
   const st = status();
   if (st === 'active') return `<div class="strip" style="background:#ECFDF5;color:#065F46"><span><b>Pro active</b> · renew ${esc(S.sub)}</span></div>`;
@@ -489,16 +497,23 @@ saved() {
   <div class="scr">${L.length ? L.map(card).join('') : `<div class="empty">Abhi koi tender save nahi kiya.<br>Tender kholke upar save button dabayein.</div>`}</div>${navBar('saved')}`;
 },
 ask() {
-  const t = ctx ? T[ctx - 1] : null;
-  const msgs = S.chat.map(m => m.f === 'me' ? `<div class="msg me">${esc(m.x)}</div>`
-    : m.f === 'sys' ? `<div class="sys">${esc(m.x)}</div>`
-    : `<div class="msg ${m.f}"><div class="who">${m.f === 'ai' ? 'AI Assistant' : 'Tender-Connect Team · ' + esc(m.n || 'Ritika')}</div>${esc(m.x)}${m.esc ? `<button class="btn o sm" style="margin-top:10px" data-a="escalate">Team se baat karein (Free)</button>` : ''}</div>`).join('');
-  return `<div class="hd" style="padding-bottom:14px"><div class="row"><div style="flex:1"><h1 style="font-size:19px">Ask about Tender</h1><div style="font-size:12px;color:#86EFAC;font-weight:600">AI turant jawab · Team support sabke liye free</div></div>${S.chat.length ? `<button class="chip" style="height:34px" data-a="clearchat">Nayi chat</button>` : ''}</div>
-   <div style="background:rgba(255,255,255,.12);border-radius:10px;padding:8px 12px;font-size:12px;font-weight:600">${t ? 'Tender: ' + esc(t.title) : 'General sawaal (koi tender kholke "Ask" dabayein)'}</div></div>
-  <div class="scr" id="cs">${msgs || `<div class="empty">Kuch bhi poochein: eligibility, EMD, documents, last date, L1, risk, DSC…<br>AI jawab na de paye to team free me madad karegi.</div>`}</div>
+  const t = ctx ? T[ctx - 1] : null, team = chatMode === 'team';
+  const tk = no => S.tickets.find(k => k.no === no);
+  const tm = m => m.at ? `<div class="mt">${new Date(m.at).toLocaleTimeString(LOC(), { hour: 'numeric', minute: '2-digit' })}</div>` : '';
+  const msgs = S.chat.map(m => {
+    if (m.f === 'sys') return `<div class="sys">${esc(m.x)}</div>`;
+    if (m.f === 'me') { const k = m.ref && tk(m.ref);
+      return `<div class="msg me${k ? ' req' : ''}">${k ? `<div class="who" style="color:#FED7AA">${k.kind === 'svc' ? 'Service request #' + k.no : 'Sawaal #' + k.no}</div>` : ''}${esc(m.x)}${tm(m)}</div>`; }
+    const k = m.f === 'team' && m.ref && tk(m.ref);
+    return `<div class="msg ${m.f}"><div class="who">${m.f === 'ai' ? 'AI Assistant' : 'Tender-Connect Team' + (m.n ? ' · ' + esc(m.n) : '')}</div>${k ? `<div class="quote"><span class="who" style="color:#9A3412">${k.kind === 'svc' ? 'Jawab: Service request #' + k.no : 'Jawab: Sawaal #' + k.no}</span><br>${esc(k.q.length > 90 ? k.q.slice(0, 90) + '…' : k.q)}</div>` : ''}${esc(m.x)}${m.esc && !team ? `<button class="btn o sm" style="margin-top:10px" data-a="escalate">Team se baat karein (Free)</button>` : ''}${tm(m)}</div>`; }).join('');
+  const aiOnly = S.chat.length && S.chat.every(m => !m.to && !m.ref && m.f !== 'team');
+  return `<div class="hd" style="padding-bottom:14px"><div class="row"><div style="flex:1"><h1 style="font-size:19px">Ask about Tender</h1><div style="font-size:12px;color:#86EFAC;font-weight:600">AI turant jawab · Team support sabke liye free</div></div>${S.chat.some(m => m.f === 'ai') && !team ? `<button class="chip" style="height:34px" data-a="clearchat">${aiOnly ? 'Nayi chat' : 'AI chat saaf karein'}</button>` : ''}</div>
+   <div class="seg" role="tablist"><button role="tab" aria-selected="${!team}" class="${team ? '' : 'on'}" data-a="cmode" data-k="ai">AI Assistant</button><button role="tab" aria-selected="${team}" class="${team ? 'on' : ''}" data-a="cmode" data-k="team">Team se chat</button></div>
+   ${team ? '' : `<div style="background:rgba(255,255,255,.12);border-radius:10px;padding:8px 12px;font-size:12px;font-weight:600;margin-top:8px">${t ? 'Tender: ' + esc(t.title) : 'General sawaal (koi tender kholke "Ask" dabayein)'}</div>`}</div>
+  <div class="scr" id="cs">${msgs || (team ? `<div class="empty">Hamari team se seedhe baat karein, WhatsApp ki tarah. Service request ka jawab bhi yahin aayega.</div>` : `<div class="empty">Kuch bhi poochein: eligibility, EMD, documents, last date, L1, risk, DSC…<br>AI jawab na de paye to team free me madad karegi.</div>`)}</div>
   <div style="background:#fff;border-top:1px solid var(--line);padding:10px 16px 12px;display:flex;flex-direction:column;gap:8px;flex:none">
-   <div class="chips">${['Kya main eligible hoon?', 'Kitna quote karun?', 'Risk kya hai?', 'EMD kitna hai?', 'Documents list', 'JV me bhar sakte hain?'].map(s => `<button class="chip" style="height:32px;font-size:12px" data-a="quick">${s}</button>`).join('')}</div>
-   <form class="row" id="cf" style="gap:8px"><label class="srch" style="flex:1;background:#F1F5F9;padding-right:14px"><input id="ci" aria-label="Your question" placeholder="Tender ke baare me poochein…" autocomplete="off"></label><button class="ib" style="background:var(--blue);width:48px;height:46px" aria-label="Send">${I('send')}</button></form></div>${navBar('ask')}`;
+   ${team ? '' : `<div class="chips">${['Kya main eligible hoon?', 'Kitna quote karun?', 'Risk kya hai?', 'EMD kitna hai?', 'Documents list', 'JV me bhar sakte hain?'].map(s => `<button class="chip" style="height:32px;font-size:12px" data-a="quick">${s}</button>`).join('')}</div>`}
+   <form class="row" id="cf" style="gap:8px"><label class="srch" style="flex:1;background:#F1F5F9;padding-right:14px"><input id="ci" aria-label="Your message" placeholder="${team ? 'Team ko message likhein…' : 'Tender ke baare me poochein…'}" autocomplete="off"></label><button class="ib" style="background:var(--blue);width:48px;height:46px" aria-label="Send">${I('send')}</button></form></div>${navBar('ask')}`;
 },
 tools() {
   const vx = S.vault.filter(v => { const d = daysTo(v.e); return v.st !== 'locked' || (d !== null && d <= 30); }).length, du = dueAmt(), ev = events().filter(e => e.d >= 0 && e.d <= 7).length;
@@ -734,30 +749,51 @@ function aiReply(text) {
 }
 function send(text) {
   text = text.trim(); if (!text) return;
-  const me = { f: 'me', x: text }; S.chat.push(me); render();
+  if (chatMode === 'team') { const me = { f: 'me', x: text, to: true, at: Date.now() }; S.chat.push(me); render();
+    api('chat', { msgs: [{ f: 'me', x: text, team: true }] }).then(syncChat, () => {}); return; }
+  const me = { f: 'me', x: text, at: Date.now() }; S.chat.push(me); render();
   const cs = $('#cs'); if (cs) { cs.insertAdjacentHTML('beforeend', `<div class="msg ai typing">${esc(tr('AI likh raha hai…'))}</div>`); cs.scrollTop = cs.scrollHeight; }
-  setTimeout(() => { const ai = Object.assign({ f: 'ai' }, aiReply(text)); S.chat.push(ai); if (R.s === 'ask') render(); api('chat', { msgs: [me, ai] }).catch(() => {}); }, 700);
+  setTimeout(() => { const ai = Object.assign({ f: 'ai', at: Date.now() }, aiReply(text)); S.chat.push(ai); if (R.s === 'ask') render(); api('chat', { msgs: [me, ai] }).catch(() => {}); }, 700);
 }
-function ticket(qtext, kind = 'q', tid = ctx, toChat = true) {
-  return api('ticket', { q: qtext, t: tU(tid), kind, toChat }).then(r => { toast(`Ticket #${r.no}: team ko bhej diya`); return load(); }, () => {});
+function ticket(qtext, kind = 'q', tid = ctx, card = false) {
+  setMode('team');
+  return api('ticket', { q: qtext, t: tU(tid), kind, card }).then(r => { toast(kind === 'svc' || card ? `Request #${r.no} team ko bhej di. Jawab Ask me aayega.` : `Sawaal #${r.no} team ko bhej diya`); return load(); }, () => {});
 }
+// Ask khula ho to har 5 sec, warna har 25 sec me team ke naye message dekhte hain
+function syncChat() {
+  return http('/api/me/chat').then(d => {
+    const last = S.chat.length ? S.chat[S.chat.length - 1].id : 0, nl = d.chat.length ? d.chat[d.chat.length - 1].id : 0;
+    S.tickets = d.tickets.map(k => Object.assign({}, k, { t: k.t ? tI(k.t) : null })); S.chatUnread = 0;
+    if (nl === last && d.chat.length === S.chat.length) return;
+    S.chat = d.chat;
+    if (R.s === 'ask' && !sheet) { const i = $('#ci'), v = i ? i.value : '', foc = document.activeElement === i; render(); const j = $('#ci'); if (j) { j.value = v; if (foc) j.focus(); } }
+  }).catch(() => {});
+}
+let chatTick = 0;
+setInterval(() => {
+  if (!S.user || document.hidden || R.s === 'login' || R.s === 'signup') return;
+  chatTick++;
+  if (R.s === 'ask') syncChat();
+  else if (chatTick % 5 === 0) http('/api/me/chat?peek=1').then(d => { if (d.unread !== S.chatUnread) { if (d.unread > S.chatUnread) toast('Team ka naya message aaya hai'); S.chatUnread = d.unread; if (!sheet) render(); } }).catch(() => {});
+}, 5000);
 
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-a]'); if (!b) return;
   const a = b.dataset.a, id = +b.dataset.id, k = b.dataset.k;
   if (a === 'close' && ev.target !== b) return;
-  if (a === 'tab') { hist = []; R = { s: b.dataset.s }; sheet = null; render(); }
+  if (a === 'tab') { hist = []; R = { s: b.dataset.s }; sheet = null; if (R.s === 'ask') { if (S.chatUnread) setMode('team'); S.chatUnread = 0; } render(); if (R.s === 'ask') syncChat(); }
   else if (a === 'go') { if (b.dataset.s === 'plan') go('plan'); else go(b.dataset.s, id || null); }
   else if (a === 'open') go('detail', id);
   else if (a === 'back') back();
   else if (a === 'plan') go('plan');
   else if (a === 'cat') { cat = b.dataset.c; render(); }
   else if (a === 'save') { const on = !S.saved.includes(id); S.saved = on ? [...S.saved, id] : S.saved.filter(x => x !== id); render(); toast(on ? 'Saved + calendar me add ho gaya' : 'Saved se hata diya'); api('save', { t: tU(id), on }).catch(() => {}); }
-  else if (a === 'ask') { ctx = id; hist.push(R); R = { s: 'ask' }; render(); }
+  else if (a === 'ask') { ctx = id; setMode('ai'); hist.push(R); R = { s: 'ask' }; S.chatUnread = 0; render(); syncChat(); }
   else if (a === 'bidhelp') { ctx = id; sheet = 'apply'; sArg = id; render(); }
   else if (a === 'quick') send(b.textContent);
   else if (a === 'escalate') { const last = [...S.chat].reverse().find(m => m.f === 'me'); ticket(last ? last.x : 'General sawaal'); }
-  else if (a === 'clearchat') { S.chat = []; render(); api('chat_clear').catch(() => {}); }
+  else if (a === 'cmode') { setMode(k); render(); const i = $('#ci'); if (i) i.focus(); }
+  else if (a === 'clearchat') { S.chat = S.chat.filter(m => m.to || m.ref || m.f === 'team'); render(); api('chat_clear').catch(() => {}); }
   else if (a === 'tog') { S.on[k] = !S.on[k]; render(); toast(`${k} ${S.on[k] ? 'ON' : 'OFF'}: feed update ho gaya`); api('loc', { name: k, on: S.on[k] }).catch(() => {}); }
   else if (a === 'alert') { S.alerts[k] = !S.alerts[k]; render(); api('alerts', { k, v: S.alerts[k] }).catch(() => {}); }
   else if (a === 'step') { const tr = trk(id); tr[+k] = !tr[+k]; render(); api('step', { t: tU(id), tr }).catch(() => {}); }
@@ -775,7 +811,7 @@ document.addEventListener('click', ev => {
   else if (a === 'vdel') { const v = S.vault[id]; if (v) api('doc_delete', { uid: v.uid }).then(load, () => {}); }
   else if (a === 'tdel') { const m = S.team[id]; if (m && m.uid) api('team_del', { uid: m.uid }).then(load, () => {}); }
   else if (a === 'calsync') toast('Phone calendar sync Android app me aayega.');
-  else if (a === 'packready') { ticket('Bid pack ready hai, ise check karke bid bhar dein: ' + T[R.id - 1].title, 'svc', R.id, false); }
+  else if (a === 'packready') { ticket('Bid pack ready hai, ise check karke bid bhar dein: ' + T[R.id - 1].title, 'svc', R.id, true); }
   else if (a === 'close') { sheet = null; render(); }
   else if (a === 'apply') { sheet = 'apply'; sArg = id; render(); }
   else if (a === 'otpback') { otpSent = false; render(); }
@@ -817,7 +853,7 @@ document.addEventListener('submit', ev => {
   if (f === 'sf') { const s = SVC.find(x => x[0] === sArg.k); let txt = s ? s[1] : `${S.mdist} material supplier se rate`;
     if (sArg.k === 'bg') txt += `: ${rs(+$('#sa').value.replace(/\D/g, '') || 0)} (${$('#sty').value})`;
     const note = $('#sn').value.trim(); if (note) txt += ' · ' + note;
-    sheet = null; render(); ticket(txt, 'svc', sArg.id, false); }
+    sheet = null; render(); ticket(txt, 'svc', sArg.id, true); }
   if (f === 'uf') { const ref = $('#uref').value.trim(); if (ref.length < 6) return toast('UPI reference / UTR no. daalein');
     api('pay_claim', { amt: sArg.amt, what: sArg.what, app: sArg.app, ref }).then(() => { sheet = null; render(); toast('Dhanyavaad! Team check karke update karegi.'); }, () => {}); }
 });
