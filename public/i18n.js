@@ -650,5 +650,10 @@ window.TC_I18N = [
   ['Sab chunein', 'Select all', 'सभी चुनें'],
   ['Sab hatayein', 'Clear all', 'सभी हटाएँ'],
   ['Ho gaya', 'Done', 'हो गया'],
-  ['Locations update ho gayi, feed badal gaya', 'Locations updated. Your feed has been refreshed.', 'जगहें अपडेट हो गईं, फ़ीड बदल गई']
+  ['Locations update ho gayi, feed badal gaya', 'Locations updated. Your feed has been refreshed.', 'जगहें अपडेट हो गईं, फ़ीड बदल गई'],
+  ['[APP-{}] Document maanga gaya: {s}. Ise "Meri applications" me upload karein.', '[APP-{}] Documents requested: {s}. Please upload them under "My applications".', '[APP-{}] दस्तावेज़ माँगे गए: {s}। इन्हें "मेरे आवेदन" में अपलोड करें।'],
+  ['[APP-{}] Filing fee ka bill bana: {s}, {}. Hisab me dekhein aur UPI se pay karein.', '[APP-{}] Filing fee invoice {s} raised for {}. View it under Accounts and pay via UPI.', '[APP-{}] फ़ाइलिंग फ़ीस का बिल बना: {s}, {}। हिसाब में देखें और UPI से भुगतान करें।'],
+  ['ITR for the last 3 years', 'ITR for the last 3 years', 'पिछले 3 साल का ITR'],
+  ['Bank solvency certificate', 'Bank solvency certificate', 'बैंक सॉल्वेंसी प्रमाणपत्र'],
+  ['Cancelled cheque', 'Cancelled cheque', 'कैंसिल चेक']
 ];

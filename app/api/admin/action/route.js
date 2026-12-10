@@ -11,6 +11,8 @@ async function appByNo(no) {
   const [a] = await sql`select * from applications where app_no = ${parseInt(no) || 0}`
   return a
 }
+// Team ki taraf se client ki Ask chat me message (client ko notification badge milta hai)
+const teamMsg = (c, body, staff) => sql`insert into chat_messages (contractor_id, sender, body, staff, client_seen) values (${c}, 'team', ${body}, ${staff === 'Owner' ? null : staff}, false)`
 const ev = (appId, kind, body, done = null) => sql`insert into application_events (application_id, by_team, kind, body, done) values (${appId}, true, ${kind}, ${body}, ${done})`
 
 export async function POST(req) {
@@ -35,20 +37,33 @@ export async function POST(req) {
       if (s) await ev(a.id, 'note', s + ' aapka case dekh rahe hain')
       return ok()
     }
-    case 'app_msg':
-    case 'app_docreq': {
+    case 'app_msg': {
       const a = await appByNo(b.no); if (!a) return jsonError('Application not found.')
       const x = clean(b.x, 1000); if (!x) return jsonError('Please enter a message.')
-      await ev(a.id, b.type === 'app_docreq' ? 'doc_request' : 'note', x, b.type === 'app_docreq' ? false : null)
+      await ev(a.id, 'note', x)
+      await teamMsg(a.contractor_id, `[APP-${a.app_no}] ${x}`, me.name)
+      if (a.stage === 0) await sql`update applications set stage = 1 where id = ${a.id}`
+      return ok()
+    }
+    case 'app_docreq': {
+      const a = await appByNo(b.no); if (!a) return jsonError('Application not found.')
+      const docs = [...new Set((Array.isArray(b.docs) ? b.docs : [b.x]).map(d => clean(d, 200)).filter(Boolean))].slice(0, 15)
+      if (!docs.length) return jsonError('Please select at least one document.')
+      for (const d of docs) await ev(a.id, 'doc_request', d, false)
+      await teamMsg(a.contractor_id, `[APP-${a.app_no}] Document maanga gaya: ${docs.join(', ')}. Ise "Meri applications" me upload karein.`, me.name)
+      const note = clean(b.note, 1000); if (note) await teamMsg(a.contractor_id, `[APP-${a.app_no}] ${note}`, me.name)
       if (a.stage === 0) await sql`update applications set stage = 1 where id = ${a.id}`
       return ok()
     }
     case 'app_bill': {
       const a = await appByNo(b.no); if (!a) return jsonError('Application not found.')
       const [t] = await sql`select title from tenders where id = ${a.tender_id}`
+      const [dup] = await sql`select bill_no from bills where contractor_id = ${a.contractor_id} and not cancelled and description like ${'%(APP-' + a.app_no + ')'}`
+      if (dup) return jsonError(`Filing fee invoice ${dup.bill_no} has already been raised for this application.`)
       const tx = Math.round(a.filing_fee / 1.18)
       const bill = await addBill(a.contractor_id, `Tender filing fee: ${t.title.slice(0, 60)} (APP-${a.app_no})`, tx, true)
       await ev(a.id, 'note', `Filing fee ka bill bana: ${bill.no}, ₹${bill.total}. Hisab me dekhein aur UPI se pay karein.`)
+      await teamMsg(a.contractor_id, `[APP-${a.app_no}] Filing fee ka bill bana: ${bill.no}, ₹${Number(bill.total).toLocaleString('en-IN')}. Hisab me dekhein aur UPI se pay karein.`, me.name)
       if (a.stage === 0) await sql`update applications set stage = 1 where id = ${a.id}`
       return ok()
     }
@@ -98,6 +113,12 @@ export async function POST(req) {
       const amt = Math.max(0, parseInt(b.amt) || 0); if (!amt) return jsonError('Please enter an amount.')
       const r = await addReceipt(b.c, amt, clean(b.mode, 30) || 'UPI', clean(b.ref, 80))
       return ok(r)
+    }
+    case 'bill_cancel': {
+      const no = clean(b.no, 40); if (!no) return jsonError('Invalid request.')
+      const [x] = await sql`update bills set cancelled = true where bill_no = ${no} and not cancelled returning bill_no`
+      if (!x) return jsonError('Invoice not found or already cancelled.')
+      return ok()
     }
     case 'remind':
       if (!isUuid(b.c)) return jsonError('Invalid request.')

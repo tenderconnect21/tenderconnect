@@ -127,6 +127,8 @@ const EN_RE = [
   [/^Bahut baar galat OTP\. (\d+) minute baad try karein\.$/, (m, n) => `Too many incorrect attempts. Please try again after ${n} minutes.`],
   [/^Sawaal #(\d+) team ko bhej diya\. Jawab isi chat me aayega\.$/, (m, n) => `Question #${n} escalated to the team.`],
   [/^Ticket #(\d+) ban gaya\..*$/, (m, n) => `Ticket #${n} created.`],
+  [/^\[APP-(\d+)\] Document maanga gaya: (.+?)\. Ise .*$/, (m, n, x) => `[APP-${n}] Documents requested: ${EN(x)}.`],
+  [/^\[APP-(\d+)\] Filing fee ka bill bana: (\S+), (₹[\d,]+)\..*$/, (m, n, b, a) => `[APP-${n}] Filing fee invoice ${b} raised for ${a}.`],
   [/^Naya contractor joined: (.+)$/, (m, x) => 'New contractor: ' + EN(x)], [/^Naya contractor: (.+)$/, (m, x) => 'New contractor: ' + EN(x)],
   [/^Naya tender apply: (.+)$/, (m, x) => 'New tender application: ' + x], [/^Support sawaal #(.+)$/, (m, x) => 'Support query #' + x]
 ];
@@ -182,6 +184,9 @@ const fileB64 = file => new Promise((ok, no) => { if (file.size > 3 * 1024 * 102
 const cl = id => S.clients.find(c => c.id === id);
 const tn = id => S.tenders.find(t => t.id === id);
 const btot = b => b.tx + b.gst;
+const appInv = a => S.bills.find(b => (b.desc || '').endsWith(`(APP-${a.no})`));
+let actBusy = false;
+const DOCOPTS = ['PWD / RWD registration certificate', 'GST registration', 'PAN', 'ITR for the last 3 years', 'CA turnover certificate', 'Similar work completion certificate', 'Valid Class-3 DSC', 'Electrical contractor licence', 'OEM / dealer authorisation letter', 'Bank solvency certificate', 'Aadhaar of proprietor / director', 'Cancelled cheque', 'Affidavit / declaration (as per NIT)', 'Partnership deed / incorporation certificate'];
 const due = c => S.bills.filter(b => b.c === c).reduce((x, b) => x + btot(b), 0) - S.rcpts.filter(r => r.c === c).reduce((x, r) => x + r.amt, 0);
 const late = a => a.st === 0 && (Date.now() - a.at) / MIN > S.set.sla;
 const ffee = v => v < 1e6 ? S.set.slabs[0] : v < 5e6 ? S.set.slabs[1] : v < 1e7 ? S.set.slabs[2] : S.set.slabs[3];
@@ -279,8 +284,8 @@ app() {
     <div style="margin-top:10px;font-size:14px;font-weight:600;color:${a.miss.length ? '#B45309' : '#047857'}">${a.miss.length ? 'Missing documents: ' + a.miss.map(x => esc(EN(x))).join(', ') : 'All required documents are verified and locked'}</div></div>
    <div class="card col"><h2>Update application</h2><div class="row wr" style="gap:10px"><label class="fld" style="flex:1;min-width:160px">Status<select data-ast="${a.no}">${APPST.map((s, i) => `<option value="${i}" ${i === a.st ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
     <label class="fld" style="flex:1;min-width:140px">Assigned to<select data-asf="${a.no}"><option value="">Unassigned</option>${S.staff.map(s => `<option ${s.n === a.staff ? 'selected' : ''}>${esc(s.n)}</option>`).join('')}</select></label></div>
-    <label class="fld">Message or document request to contractor<input id="amsg" placeholder="E.g. Please share ITR for the last 3 years"></label>
-    <div class="row wr"><button class="btn sm" data-a="amsg" data-id="${a.no}">Send message</button><button class="btn g sm" data-a="areq" data-id="${a.no}">Request document</button>${!a.paid ? `<button class="btn o sm" data-a="abill" data-id="${a.no}">Raise filing fee invoice</button><button class="btn gr sm" data-a="apaid" data-id="${a.no}">Mark fee received</button>` : ''}</div>
+    <label class="fld">Message to contractor (sent to their in-app chat)<input id="amsg" placeholder="E.g. Please call us back today regarding the bid"></label>
+    <div class="row wr"><button class="btn sm" data-a="amsg" data-id="${a.no}">Send message</button><button class="btn g sm" data-a="areq" data-id="${a.no}">Request document</button>${!a.paid ? (appInv(a) ? `<button class="btn g sm" data-a="inv" data-id="${S.bills.indexOf(appInv(a))}">Invoice ${esc(appInv(a).no)} raised · View</button>` : `<button class="btn o sm" data-a="abill" data-id="${a.no}" ${actBusy ? 'disabled' : ''}>Raise filing fee invoice</button>`) + `<button class="btn gr sm" data-a="apaid" data-id="${a.no}">Mark fee received</button>` : ''}</div>
     ${a.st === 4 && !a.result ? `<div class="row wr"><button class="btn gr sm" data-a="ares" data-k="won" data-id="${a.no}">Result: L1 (won)</button><button class="btn sm" style="background:#64748B" data-a="ares" data-k="lost" data-id="${a.no}">Result: Not awarded</button></div>` : ''}</div></div>
    <div class="col">${a.req.length ? `<div class="card"><h2 style="margin-bottom:6px">Requested documents</h2>${a.req.map(r => `<div class="q" style="padding:8px 0"><span class="bdg ${r.done ? 'b-ok' : 'b-yel'}">${r.done ? 'Received' : 'Pending'}</span><span>${esc(EN(r.n))}</span></div>`).join('')}</div>` : ''}
     <div class="card"><h2 style="margin-bottom:10px">Timeline</h2><div class="tl">${a.log.slice().reverse().map(l => `<div><span class="note">${l.by === 't' ? 'Team' : 'Contractor'} · ${ago(l.at)}</span><br>${esc(EN(l.x))}</div>`).join('')}</div></div></div></div>`;
@@ -378,10 +383,19 @@ function overlay() {
     return `<div class="ov" data-a="close"><div role="dialog" aria-label="${esc(EN(d.n))}"><div class="row sp"><h2>${esc(EN(d.n))}</h2><button class="btn g sm" data-a="close">Close</button></div><div class="sub">${esc(cl(d.c).name)} · <span class="bdg ${b}">${esc(s)}</span></div>
      ${d.file && /^image\//.test(d.file.type || '') ? `<img src="/api/docs/${esc(d.uid)}" alt="${esc(d.n)}" style="width:100%;border-radius:10px">` : `<div class="card" style="text-align:center;background:var(--soft)"><b>${esc(d.file ? d.file.name : 'No file')}</b><div class="note">${d.file ? kb(d.file.size) : ''}</div>${d.file ? `<a class="btn g sm" style="margin-top:10px" href="/api/docs/${esc(d.uid)}" target="_blank" rel="noopener">Open file</a>` : ''}</div>`}
      ${d.st === 'pending' ? `<label class="fld">Reason for rejection (if rejecting)<input id="rjr" placeholder="E.g. Image is not legible"></label><div class="row wr"><button class="btn gr" data-a="dlock" data-id="${d.id}">Verify &amp; lock</button><button class="btn r" data-a="drej" data-id="${d.id}">Reject</button></div>` : ''}</div></div>`; }
+  if (ov.k === 'docreq') { const a = S.apps.find(x => x.no === ov.id), miss = a.miss.map(EN), asked = a.req.map(r => EN(r.n));
+    const opts = [...new Set([...miss, ...DOCOPTS])];
+    return `<div class="ov" data-a="close"><form role="dialog" aria-label="Request documents" id="drf"><div class="row sp"><h2>Request documents · APP-${a.no}</h2><button type="button" class="btn g sm" data-a="close">Close</button></div>
+     <div class="sub">Select the documents you need. The contractor gets a message in their in-app chat and can upload each document from "My applications".</div>
+     <div class="col" style="gap:4px;max-height:44dvh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px">${opts.map((d, i) => `<label class="row" style="min-height:38px;font-size:14px;cursor:pointer"><input type="checkbox" name="dq" value="${esc(d)}" ${miss.includes(d) && !asked.includes(d) ? 'checked' : ''} style="width:18px;height:18px"><span style="flex:1">${esc(d)}</span>${miss.includes(d) ? '<span class="bdg b-new">Missing</span>' : ''}${asked.includes(d) ? '<span class="bdg b-gray">Already requested</span>' : ''}</label>`).join('')}</div>
+     <label class="fld">Other document (optional)<input id="dqo" placeholder="E.g. Experience certificate for drain work"></label>
+     <label class="fld">Note to contractor (optional)<input id="dqn" placeholder="E.g. Please upload by tomorrow evening"></label>
+     <button class="btn" type="submit" ${actBusy ? 'disabled' : ''}>Send request</button></form></div>`; }
   if (ov.k === 'inv') { const b = S.bills[ov.id], c = cl(b.c), cg = Math.floor(b.gst / 2);
     return `<div class="ov" data-a="close"><div role="dialog" aria-label="Invoice ${esc(b.no)}"><div class="row sp"><h2>TAX INVOICE · ${esc(b.no)}</h2><button class="btn g sm" data-a="close">Close</button></div><div class="sub">Date ${fd(b.d)} · ${esc(S.set.firm.name || '')} · UPI ${esc(S.set.firm.upi || '')}</div>
      <div class="card" style="background:var(--soft)"><div class="note">Bill to</div><b>${esc(c.name)}</b><div class="sub">${esc(c.owner)} · +91 ${esc(c.mobile)} · ${esc(c.dist)}</div></div>
-     <table class="tbl"><tr><th>Particulars</th><th class="n">Amount</th></tr><tr><td>${esc(EN(b.desc))}</td><td class="n">${rs(b.tx)}</td></tr>${b.gst ? `<tr><td>CGST 9%</td><td class="n">${rs(cg)}</td></tr><tr><td>SGST 9%</td><td class="n">${rs(b.gst - cg)}</td></tr>` : ''}<tr><td><b>Total</b></td><td class="n"><b>${rs(btot(b))}</b></td></tr></table></div></div>`; }
+     <table class="tbl"><tr><th>Particulars</th><th class="n">Amount</th></tr><tr><td>${esc(EN(b.desc))}</td><td class="n">${rs(b.tx)}</td></tr>${b.gst ? `<tr><td>CGST 9%</td><td class="n">${rs(cg)}</td></tr><tr><td>SGST 9%</td><td class="n">${rs(b.gst - cg)}</td></tr>` : ''}<tr><td><b>Total</b></td><td class="n"><b>${rs(btot(b))}</b></td></tr></table>
+     <div class="row wr">${ov.confirm ? `<span class="sub">Cancel invoice ${esc(b.no)}? It will be removed from the client's ledger.</span><button class="btn r sm" data-a="bcancel2" data-id="${ov.id}">Yes, cancel invoice</button><button class="btn g sm" data-a="bcancelx">Keep</button>` : `<button class="btn g sm" style="color:#B91C1C;border-color:#B91C1C" data-a="bcancel" data-id="${ov.id}">Cancel invoice</button>`}</div></div></div>`; }
   return '';
 }
 function render() {
@@ -430,8 +444,12 @@ document.addEventListener('click', ev => {
   else if (a === 'dlock') { const d = D(); ov = null; doAct('doc_lock', { uid: d.uid }, `${EN(d.n)} verified and locked. It will now be used for tender applications.`); }
   else if (a === 'drej') { const d = D(), r = $('#rjr'); ov = null; doAct('doc_reject', { uid: d.uid, note: (r && r.value.trim()) || '' }, 'Document rejected. The client has been notified.'); }
   else if (a === 'dunlock') doAct('doc_unlock', { uid: D().uid }, 'Document unlocked. The client can now upload a new version.');
-  else if (a === 'amsg' || a === 'areq') { const v = $('#amsg').value.trim(); if (!v) return toast('Please enter a message first.'); doAct(a === 'areq' ? 'app_docreq' : 'app_msg', { no: id, x: v }, 'Sent to the contractor\'s app.'); }
-  else if (a === 'abill') doAct('app_bill', { no: id }, 'Invoice added to the client ledger.');
+  else if (a === 'amsg') { const v = $('#amsg').value.trim(); if (!v) return toast('Please enter a message first.'); doAct('app_msg', { no: id, x: v }, 'Message sent to the contractor\'s chat.'); }
+  else if (a === 'areq') { ov = { k: 'docreq', id }; render(); }
+  else if (a === 'abill') { if (actBusy) return; actBusy = true; render(); doAct('app_bill', { no: id }, 'Invoice raised and shared in the contractor\'s chat.').finally(() => { actBusy = false; render(); }); }
+  else if (a === 'bcancel') { ov = Object.assign({}, ov, { confirm: true }); render(); }
+  else if (a === 'bcancelx') { ov = Object.assign({}, ov, { confirm: false }); render(); }
+  else if (a === 'bcancel2') { const b = S.bills[id]; ov = null; doAct('bill_cancel', { no: b.no }, `Invoice ${b.no} cancelled.`); }
   else if (a === 'apaid') doAct('app_paid', { no: id }, 'Fee marked as received. Please also record the receipt under Accounts.');
   else if (a === 'ares') doAct('app_result', { no: id, r: k }, 'Result updated.');
   else if (a === 'remind') doAct('remind', { c: C().uid }, `Payment reminder sent to ${C().name} (in-app).`);
@@ -471,6 +489,10 @@ document.addEventListener('submit', ev => { ev.preventDefault(); const id = ev.t
       http('/api/auth/verify-otp', { phone: otpPhone, otp, admin: true }).then(() => { otpSent = false; V = { v: 'loading' }; return load(); }, e => toast(e.message)).finally(() => { busy = false; if (V.v === 'login') render(); }); }
   }
   if (id === 'chf') sendChat();
+  if (id === 'drf') { if (actBusy) return; const docs = [...document.querySelectorAll('input[name=dq]:checked')].map(i => i.value), o = $('#dqo').value.trim(); if (o) docs.push(o);
+    if (!docs.length) return toast('Please select at least one document.');
+    const no = ov.id, note = $('#dqn').value.trim(); actBusy = true; ov = null; render();
+    doAct('app_docreq', { no, docs, note }, `${docs.length} document request${docs.length > 1 ? 's' : ''} sent to the contractor's chat.`).finally(() => { actBusy = false; render(); }); }
   if (id === 'duf') { const fl = $('#dufile').files[0], sel = $('#duk'); if (!fl) return toast('Please choose a file.');
     fileB64(fl).then(file => doAct('doc_upload', { c: cl(V.id).uid, k: sel.value, n: sel.options[sel.selectedIndex].text, e: $('#due').value, file }, 'Saved and locked in the client profile.'), e => toast(e.message)); }
   if (id === 'bf') { const a = num('#ba'); if (!a) return toast('Please enter an amount.'); const dx = $('#bdx').value.trim();
