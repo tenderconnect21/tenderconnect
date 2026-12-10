@@ -185,7 +185,8 @@ const cl = id => S.clients.find(c => c.id === id);
 const tn = id => S.tenders.find(t => t.id === id);
 const btot = b => b.tx + b.gst;
 const appInv = a => S.bills.find(b => (b.desc || '').endsWith(`(APP-${a.no})`));
-let actBusy = false;
+let actBusy = false, storage = null;
+const loadStorage = () => http('/api/admin/storage').then(d => { storage = d; if (V.v === 'settings') render(); }).catch(() => {});
 const DOCOPTS = ['PWD / RWD registration certificate', 'GST registration', 'PAN', 'ITR for the last 3 years', 'CA turnover certificate', 'Similar work completion certificate', 'Valid Class-3 DSC', 'Electrical contractor licence', 'OEM / dealer authorisation letter', 'Bank solvency certificate', 'Aadhaar of proprietor / director', 'Cancelled cheque', 'Affidavit / declaration (as per NIT)', 'Partnership deed / incorporation certificate'];
 const due = c => S.bills.filter(b => b.c === c).reduce((x, b) => x + btot(b), 0) - S.rcpts.filter(r => r.c === c).reduce((x, r) => x + r.amt, 0);
 const late = a => a.st === 0 && (Date.now() - a.at) / MIN > S.set.sla;
@@ -372,6 +373,9 @@ settings() {
    <button class="btn" type="submit" style="align-self:flex-start">Save settings</button></form>
   <div class="card col"><h2>Alerts log (applications, documents, payments)</h2>${S.mails.slice().reverse().map(m => `<div style="border-top:1px solid var(--line);padding-top:10px"><div class="note">To: ${esc(S.set.email || '(email not set)')} · ${ago(m.at)}</div><b>${esc(EN(m.sub))}</b><div class="sub" style="white-space:pre-line">${esc(EN(m.body))}</div></div>`).join('') || '<div class="sub">No alerts yet.</div>'}
    <div class="note">Email delivery is not enabled yet. Until then, every alert appears here and under the Alerts button, and this page refreshes automatically every 30 seconds.</div></div>
+  <div class="card col" id="stor"><h2>Document storage</h2>${storage ? `<div class="sub">${storage.enabled ? `Cloudflare R2 is configured (bucket <b>${esc(storage.bucket)}</b>). New uploads go to R2.` : 'Cloudflare R2 is not configured. Documents are being stored in the database.'}</div>
+    <div class="grid g4">${[['Files in R2', storage.inR2], ['Files in database', storage.inDb], ['Database space used by files', kb(storage.dbBytes)]].map(([k, v]) => `<div><div class="note">${k}</div><b>${v}</b></div>`).join('')}</div>
+    ${storage.enabled ? `<div class="row wr"><button class="btn g sm" data-a="r2test" ${actBusy ? 'disabled' : ''}>Test connection</button>${storage.inDb ? `<button class="btn sm" data-a="r2move" ${actBusy ? 'disabled' : ''}>Move ${storage.inDb} existing file${storage.inDb > 1 ? 's' : ''} to R2</button>` : ''}</div>` : ''}` : '<div class="sub">Loading…</div>'}</div>
   <div class="card"><h2>Invoice details</h2><div class="sub">Firm: <b>${esc(S.set.firm.name || '')}</b> · UPI: <b>${esc(S.set.firm.upi || '')}</b> · SAC: ${esc(S.set.firm.sac || '')}</div></div>
   <button class="btn g" data-a="logout" style="align-self:flex-start">Sign out</button>`;
 }
@@ -433,7 +437,7 @@ document.addEventListener('click', ev => {
   const a = b.dataset.a, id = +b.dataset.id, k = b.dataset.k;
   if (a === 'close') { if (ev.target !== b) return; ov = null; render(); return; }
   const C = () => cl(id), D = () => S.docs.find(x => x.id === id);
-  if (a === 'nav') { hist = []; V = { v: k }; replyRef = 0; f = { st: 'all', staff: 'all', q: '' }; bellOpen = false; render(); window.scrollTo(0, 0); }
+  if (a === 'nav') { hist = []; V = { v: k }; replyRef = 0; if (k === 'settings') loadStorage(); f = { st: 'all', staff: 'all', q: '' }; bellOpen = false; render(); window.scrollTo(0, 0); }
   else if (a === 'goto') { ov = null; go(JSON.parse(b.dataset.g)); }
   else if (a === 'back') { V = hist.pop() || { v: 'dash' }; render(); }
   else if (a === 'bell') { bellOpen = !bellOpen; if (!bellOpen) { S.seenAt = Date.now(); LOCAL.seenAt = S.seenAt; save(); } render(); }
@@ -447,6 +451,11 @@ document.addEventListener('click', ev => {
   else if (a === 'amsg') { const v = $('#amsg').value.trim(); if (!v) return toast('Please enter a message first.'); doAct('app_msg', { no: id, x: v }, 'Message sent to the contractor\'s chat.'); }
   else if (a === 'areq') { ov = { k: 'docreq', id }; render(); }
   else if (a === 'abill') { if (actBusy) return; actBusy = true; render(); doAct('app_bill', { no: id }, 'Invoice raised and shared in the contractor\'s chat.').finally(() => { actBusy = false; render(); }); }
+  else if (a === 'r2test' || a === 'r2move') {
+    if (actBusy) return; actBusy = true; render();
+    const step = () => http('/api/admin/storage', { migrate: a === 'r2move' }).then(d => { storage = d; if (a === 'r2move' && d.moved && d.inDb) { render(); return step(); } toast(a === 'r2move' ? `Done. ${d.inR2} files are now in R2.` : 'R2 connection is working.'); }, e => toast(e.message));
+    step().finally(() => { actBusy = false; render(); });
+  }
   else if (a === 'bcancel') { ov = Object.assign({}, ov, { confirm: true }); render(); }
   else if (a === 'bcancelx') { ov = Object.assign({}, ov, { confirm: false }); render(); }
   else if (a === 'bcancel2') { const b = S.bills[id]; ov = null; doAct('bill_cancel', { no: b.no }, `Invoice ${b.no} cancelled.`); }

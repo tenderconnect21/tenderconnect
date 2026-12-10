@@ -1,3 +1,4 @@
+import { saveDocFile } from '@/lib/storage'
 import { NextResponse } from 'next/server'
 import { currentUserId, jsonError } from '@/lib/auth'
 import { sql } from '@/lib/db'
@@ -123,7 +124,7 @@ export async function POST(req) {
         const k = clean(b.k, 20) || 'oth', n = clean(b.n, 120) || 'Document'
         ;[{ id: docId }] = await sql`insert into documents (contractor_id, doc_key, doc_name, expires_on, file_name, file_size, file_type, status, uploaded_by) values (${uid}, ${k}, ${n}, ${e}, ${f.name}, ${f.size}, ${f.type}, 'pending', 'client') returning id`
       }
-      await sql`insert into document_files (document_id, data) values (${docId}, ${f.buf}) on conflict (document_id) do update set data = excluded.data`
+      await saveDocFile(sql, uid, docId, f)
       if (b.req) {
         const [ev] = await sql`select e.id, e.application_id, e.body from application_events e join applications a on a.id = e.application_id where e.id = ${parseInt(b.req)} and a.contractor_id = ${uid} and e.kind = 'doc_request'`
         if (ev) {

@@ -1,3 +1,4 @@
+import { saveDocFile } from '@/lib/storage'
 import { NextResponse } from 'next/server'
 import { currentAdminId, jsonError } from '@/lib/auth'
 import { sql } from '@/lib/db'
@@ -99,7 +100,7 @@ export async function POST(req) {
       let [d] = k === 'oth' ? [] : await sql`select id from documents where contractor_id = ${b.c} and doc_key = ${k} order by created_at limit 1`
       if (d) await sql`update documents set doc_name = ${n}, expires_on = ${e}, file_name = ${f.name}, file_size = ${f.size}, file_type = ${f.type}, status = 'locked', uploaded_by = 'team', reject_note = null, reviewed_by = ${me.id}, reviewed_at = now(), updated_at = now() where id = ${d.id}`
       else [d] = await sql`insert into documents (contractor_id, doc_key, doc_name, expires_on, file_name, file_size, file_type, status, uploaded_by, reviewed_by, reviewed_at) values (${b.c}, ${k}, ${n}, ${e}, ${f.name}, ${f.size}, ${f.type}, 'locked', 'team', ${me.id}, now()) returning id`
-      await sql`insert into document_files (document_id, data) values (${d.id}, ${f.buf}) on conflict (document_id) do update set data = excluded.data`
+      await saveDocFile(sql, b.c, d.id, f)
       return ok()
     }
     case 'bill_add': {

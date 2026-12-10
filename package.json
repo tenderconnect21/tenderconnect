@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
+    "aws4fetch": "^1.0.20",
     "jsonwebtoken": "^9.0.2",
     "next": "15.5.29",
     "pg": "^8.13.1",
@@ -24,5 +25,7 @@
     "@capacitor/cli": "^7.0.0",
     "@capacitor/core": "^7.0.0"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

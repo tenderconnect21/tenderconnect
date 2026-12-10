@@ -235,3 +235,7 @@ alter table chat_messages add column if not exists to_team boolean not null defa
 alter table chat_messages add column if not exists team_seen boolean not null default true;
 alter table chat_messages add column if not exists client_seen boolean not null default true;
 create index if not exists chat_messages_contractor_idx on chat_messages (contractor_id, id);
+
+-- Document files: Cloudflare R2 me (r2_key); purani files bytea me rehti hain jab tak shift na hon
+alter table document_files add column if not exists r2_key text;
+alter table document_files alter column data drop not null;
